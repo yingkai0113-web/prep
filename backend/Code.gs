@@ -2019,7 +2019,18 @@ function apiTrialSet(on, mode) {
 }
 /* 試用頁面專用：幫目前登入的人隨機產生一批模擬資料（這學期的課 + 上學期改過材料的課），讓每個按鍵都有東西可以按。
  * 只能在試用頁面開著的時候用；已有的課不會被刪。正式資料不會被動到。 */
-function apiTrialSeed() {
+/* 試用頁面：可以被隨機排進課程的人（使用者名單裡的老師，加上你自己） */
+function apiTrialUsers() {
+  var me = requireStaff_(), out = [], seen = {};
+  readTable_('使用者').forEach(function (u) {
+    var em = str_(u['信箱']).toLowerCase().trim(); if (!em || seen[em]) return;
+    var r = normRole_(u['角色']); if (r !== '老師' && em !== me.email) return;
+    seen[em] = 1; out.push({ email: em, name: str_(u['姓名']) || em.split('@')[0], role: r, me: em === me.email });
+  });
+  if (!seen[me.email]) out.push({ email: me.email, name: me.name || me.email.split('@')[0], role: me.role, me: true });
+  return out;
+}
+function apiTrialSeed(emails) {
   var me = requireStaff_(); ss_();
   if (!TRIAL_) throw new Error('只有在「試用頁面」開著的時候，才能產生模擬資料。');
   var cat = loadCatalog_(), term = setting_('目前學年學期', ''), m = /^(\d+)-(\d)$/.exec(term);
@@ -2067,8 +2078,9 @@ function apiTrialSeed() {
     writePlans_(me.email, term, keep(term).concat(cur));
     writePlans_(me.email, pterm, keep(pterm).concat(past));
     var tch = readTable_('使用者').filter(function (u) { return normRole_(u['角色']) === '老師'; }).map(function (u) { return str_(u['信箱']).toLowerCase().trim(); }).filter(Boolean);   // 每門課隨機指派 1～2 位授課老師（你自己也放進去，進度表才看得到）
-    if (tch.indexOf(me.email) < 0) tch.push(me.email);
-    var reqs = requiredAll_().map(function (r) { r.teachers = shuffle(tch).slice(0, 1 + Math.floor(Math.random() * 2)); if (r.teachers.indexOf(me.email) < 0 && Math.random() < 0.5) r.teachers.push(me.email); r.classes = r.classes.map(function (c) { var o = { cls: c.cls, days: c.days }; if (c.wd !== undefined) o.wd = c.wd; return o; }); return r; });
+    if (Array.isArray(emails)) { var okSet = {}; apiTrialUsers().forEach(function (u) { okSet[u.email] = 1; }); tch = emails.map(function (x) { return String(x).toLowerCase().trim(); }).filter(function (x) { return okSet[x]; }); if (!tch.length) throw new Error('請至少選一位老師。'); }
+    else if (tch.indexOf(me.email) < 0) tch.push(me.email);
+    var reqs = requiredAll_().map(function (r) { r.teachers = shuffle(tch).slice(0, 1 + Math.floor(Math.random() * 2)); r.classes = r.classes.map(function (c) { var o = { cls: c.cls, days: c.days }; if (c.wd !== undefined) o.wd = c.wd; return o; }); return r; });
     writeRequired_(reqs, me.email);
     rtClear_(['應有進度表']);
   } finally { lock.releaseLock(); }

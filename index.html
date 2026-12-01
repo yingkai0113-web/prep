@@ -332,6 +332,7 @@ function render(){
   if(S.preview)h+=`<div class="modal"><div class="mb"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><b>匯出內容預覽</b><button class="btn sm ghost" data-a="closePrev">關閉</button></div>${S.preview}</div></div>`;
   if(S.confirmSend)h+=confirmHTML();
   if(S.apx)h+=apxModal();
+  if(S.ts)h+=tsModal();
   if(S.sc.cellEd)h+=scCellModal();if(S.sc.conflict)h+=conflictModal();if(S.sc.print)h+=printModal();if(S.sc.hist)h+=histSchedModal();if(S.qd)h+=quoteModal();if(S.archView)h+=archViewModal();if(S.sc.importRes)h+=importResModal();if(S.sc.dayPick)h+=dayPickModal();if(S.sc.pasteAsk)h+=pasteAskModal();if(S.sc.extraEd)h+=extraModal();
   if(S.sc.tableEd)h+=scTableModal();
   if(S.hu)h+=histModal();
@@ -1441,8 +1442,15 @@ document.addEventListener('click',async ev=>{
     try{await run('apiDeletePlanEntry',b.dataset.id);S.info=l?`已刪除 ${l.teacher} 的「${l.title}」（${md0(l.date)}）。系統有留刪除紀錄。`:'已刪除。';}
     catch(e){S.err=e.message;}
     return loadRange();}
-  if(a==='trialSeed'){S.busy='產生模擬資料中…';S.busyA='trial';render();
-    try{const r=await run('apiTrialSeed');try{localStorage.removeItem('prep_cache');}catch(e){}await boot();S.view='extra';S.busy='';S.busyA='';S.info='已產生 '+r.n+' 堂模擬課（'+r.term+' 和 '+r.pterm+'）。這裡的課是「額外材料單」，在這裡往下走到「確認重量及器具」，每個產品都能按「叫出以前的紀錄」（上學期有改過材料和器具）。';return render();}catch(e){S.err=e.message;}
+  if(a==='trialSeed'){S.busy='讀取老師名單…';S.busyA='trial';render();
+    try{const l=await run('apiTrialUsers');S.ts={list:l,sel:new Set(l.map(x=>x.email))};}catch(e){S.err=e.message;}
+    S.busy='';S.busyA='';return render();}
+  if(a==='tsTog'){const em=b.dataset.em;S.ts.sel.has(em)?S.ts.sel.delete(em):S.ts.sel.add(em);return render();}
+  if(a==='tsAll'){S.ts.sel=new Set(S.ts.list.map(x=>x.email));return render();}
+  if(a==='tsNone'){S.ts.sel=new Set();return render();}
+  if(a==='tsNo'){S.ts=null;return render();}
+  if(a==='tsGo'){const em=[...S.ts.sel];S.ts=null;S.busy='產生模擬資料中…';S.busyA='trial';render();
+    try{const r=await run('apiTrialSeed',em);try{localStorage.removeItem('prep_cache');}catch(e){}await boot();S.view='extra';S.busy='';S.busyA='';S.info='已產生 '+r.n+' 堂模擬課（'+r.term+' 和 '+r.pterm+'），並把 '+r.teachers+' 位老師隨機排進各門課的進度表。額外材料單這裡的課，往下走到「確認重量及器具」，每個產品都能按「叫出以前的紀錄」。';return render();}catch(e){S.err=e.message;}
     S.busy='';S.busyA='';return render();}
   if(a==='trialOnAsk'){S.trialAsk='on';return render();}
   if(a==='trialResetAsk'){S.trialAsk='reset';return render();}
@@ -2045,6 +2053,13 @@ function histSummary(pid,x){
 }
 function toolsSummary(tools){
   return [['技士','技士備'],['小老師','小老師備']].map(([w,l])=>{const t=(tools||[]).filter(x=>x.who===w&&x.name);return t.length?`${l}：${t.map(x=>x.name+(x.qty?' '+x.qty:'')).join('、')}`:'';}).filter(Boolean);
+}
+function tsModal(){
+  const u=S.ts;
+  return `<div class="modal"><div class="mb"><h2 style="margin:0 0 4px">要讓哪些老師被隨機排進課程？</h2><p class="mut" style="margin:0 0 8px">打勾的老師，會被隨機指派到每一門課的進度表（每門課 1～2 位）。同時會產生這學期和上學期的模擬材料單。</p>
+    <div style="display:flex;gap:8px;margin:0 0 8px"><button class="btn sm ghost" data-a="tsAll">全選</button><button class="btn sm ghost" data-a="tsNone">全不選</button></div>
+    <div style="max-height:50vh;overflow:auto">${u.list.length?u.list.map(x=>{const on=u.sel.has(x.email);return `<button class="okbox ${on?'on':''}" style="margin:4px 0" data-a="tsTog" data-em="${esc(x.email)}"><b>${on?'☑':'☐'}</b> ${esc(x.name)}${x.me?'（你自己）':''}　<small class="mut">${esc(x.email)}</small></button>`;}).join(''):'<p>使用者名單裡沒有老師。</p>'}</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px"><button class="btn ghost" data-a="tsNo">取消</button><button class="btn" data-a="tsGo" ${u.sel.size?'':'disabled'}>產生（${u.sel.size} 位老師）</button></div></div></div>`;
 }
 function apxModal(){
   const u=S.apx,e=S.entries[u.i];
