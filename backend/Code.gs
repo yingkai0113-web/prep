@@ -1998,11 +1998,16 @@ function apiTrialSet(on, mode) {
         ['排課', '教學進度表', '教學進度內容', '刪除前備份', '刪除紀錄'].forEach(function (n) {
           var sh = cp.getSheetByName(n); if (sh && sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
         });
-        var us = cp.getSheetByName('使用者');                                              // 老師也要不見（技士、科主任、管理者留著，不然沒人登入得了）
-        if (us && us.getLastRow() > 1) {
-          var uv = us.getRange(1, 1, us.getLastRow(), Math.max(3, us.getLastColumn())).getValues(), ri = uv[0].indexOf('角色');
-          for (var ui = uv.length - 1; ui >= 1; ui--) if (normRole_(uv[ui][ri < 0 ? 2 : ri]) === '老師') us.deleteRow(ui + 1);
-        }
+        ['應有進度表', '教學進度表'].forEach(function (n2) {                              // 進度表設定的「授課老師」也清掉（使用者名單不動）
+          var sh2 = cp.getSheetByName(n2); if (!sh2 || sh2.getLastRow() < 2) return;
+          var rg = sh2.getRange(1, 1, sh2.getLastRow(), sh2.getLastColumn()), vv = rg.getValues(), hh = vv[0], ci = hh.indexOf('班級'), ti = hh.indexOf('授課老師');
+          for (var q = 1; q < vv.length; q++) {
+            var cl = ci >= 0 ? jparse_(vv[q][ci], null) : null;
+            if (Array.isArray(cl)) { cl.forEach(function (c) { if (c) delete c.teachers; }); vv[q][ci] = JSON.stringify(cl); }
+            if (ti >= 0) vv[q][ti] = '';
+          }
+          rg.setValues(vv);
+        });
       }
       if (id) { try { DriveApp.getFileById(id).setTrashed(true); } catch (e2) {} }
       id = cp.getId(); pr.setProperty('TRIAL_ID', id);
