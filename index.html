@@ -366,6 +366,7 @@ function render(){
   h+=`<datalist id="stdlist">${S.stdNames.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
   // 重畫時保留彈出視窗裡每個捲動區的位置（勾選清單時不會跳回最上面）
   const KS='.modal .mb, .modal [style*="overflow:auto"], .modal [style*="overflow-y:auto"]',keep=$$(KS).map(e=>e.scrollTop);
+  if(S.sc&&S.sc.undo&&S.sc.undo.length&&!pendCount())S.sc.undo=[];
   document.body.classList.toggle('phone',devEff()==='phone');
   $('#app').innerHTML=h;
   if(S.sc&&S.sc.box)applyBox();
@@ -1226,7 +1227,8 @@ document.addEventListener('click',async ev=>{
     S.busy='儲存中…';render();
     try{const r=await commitSched();if(!r.conflicts)S.info=`已儲存（${r.saved} 格）。排給老師的材料單，現在才會出現在他們的「確認重量」。`;}catch(er){S.err=er.message;}
     S.busy='';return render();}
-  if(a==='scDiscard'){S.sc.pend={};S.info='已放棄還沒儲存的修改。';return render();}
+  if(a==='scUndo')return scUndo();
+  if(a==='scDiscard'){S.sc.undo=[];S.sc.pend={};S.info='已放棄還沒儲存的修改。';return render();}
   if(a==='scRefresh'){await quietSched();S.info=pendCount()?'已更新。你還沒儲存的修改還在；如果別人改了同一格，儲存時會提醒你。':'已更新成最新的進度表。';return render();}
   if(a==='scConfYes'||a==='scConfNo'){
     const c=S.sc.conflict,m=pendMap();S.sc.conflict=null;S.busy='儲存中…';render();
@@ -1737,7 +1739,8 @@ const bxUp=()=>{
   S.sc.boxAsk={dr,dc};render();
 };
 document.addEventListener('pointerup',bxUp);document.addEventListener('pointercancel',()=>{if(BXP){clearTimeout(BXP.t);BXP=null;}BXD=null;document.body.style.cursor='';clearTarget();});
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&S.sc&&(S.sc.box||S.sc.boxClip)&&!S.sc.boxAsk&&!S.sc.boxConf&&!S.sc.boxDel&&!S.sc.cellEd){S.sc.box=null;S.sc.boxClip=null;render();}});
+document.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&ev.key.toLowerCase()==='z'&&S.sc&&S.view==='sched'&&(S.sc.undo||[]).length&&!S.sc.cellEd&&!/^(INPUT|TEXTAREA|SELECT)$/.test((ev.target||{}).tagName||'')){ev.preventDefault();scUndo();return;}
+  if(ev.key==='Escape'&&S.sc&&(S.sc.box||S.sc.boxClip)&&!S.sc.boxAsk&&!S.sc.boxConf&&!S.sc.boxDel&&!S.sc.cellEd){S.sc.box=null;S.sc.boxClip=null;render();}});
 document.addEventListener('click',ev=>{
   if(Date.now()-BXSUP<400){ev.stopPropagation();ev.preventDefault();BXSUP=0;return;}
   if(S.sc&&S.view==='sched'&&(S.sc.box||S.sc.boxClip||S.sc.clip)&&!S.sc.cellEd&&!S.sc.boxAsk&&!S.sc.boxConf&&!S.sc.boxDel&&ev.target.isConnected&&!(ev.target.closest&&ev.target.closest('td.sc,[data-a],.modal,.spill,input,select,textarea,label,a,th'))){S.sc.box=null;S.sc.boxClip=null;S.sc.clip=null;render();return;}
@@ -1954,7 +1957,9 @@ const pendMap=()=>S.sc.pend||(S.sc.pend={});
 const pendCount=()=>Object.keys(pendMap()).length;
 const serverCell=(tid,w,cl,day)=>S.sc.data.cells.find(c=>c.tableId===tid&&c.week===w&&c.cls===cl&&(c.day||0)===(day||0))||null;
 const schedCell=(tid,w,cl,day)=>{const p=pendMap()[pkey(tid,w,cl,day)];if(p)return p.cell;const x=serverCell(tid,w,cl,day);return x?x.cell:null;};
+function scUndo(){const u=S.sc.undo||[];if(!u.length)return;S.sc.pend=JSON.parse(u.pop());S.sc.box=null;S.sc.boxClip=null;S.sc.clip=null;S.info='已復原上一個動作。';render();}
 function stageCell(tid,w,cl,day,cell){
+  if(!S.sc.snapTick){S.sc.snapTick=1;setTimeout(()=>{S.sc.snapTick=0;},0);(S.sc.undo=S.sc.undo||[]).push(JSON.stringify(S.sc.pend||{}));if(S.sc.undo.length>40)S.sc.undo.shift();}   // 同一個動作改好幾格，只記一次，「復原」才會整個動作一起退回
   const k=pkey(tid,w,cl,day),m=pendMap(),sv=serverCell(tid,w,cl,day);
   if(!cell&&!sv){delete m[k];return;}                                   // 本來就是空的，清除不用記
   m[k]={tid,week:w,cls:cl,day:day||0,cell,base:m[k]?m[k].base:(sv?sv.at:'')};
@@ -2142,7 +2147,7 @@ function schedHTML(){
   let h=`<div style="margin:0 0 8px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px"><span><b>${esc(d.term)}</b> ${d.start&&d.end?`<span class="mut">${fullDate(d.start)} ～ ${fullDate(d.end)}（${d.weeks.length} 週）</span>`:'<span style="color:var(--err)">還沒設定開學日和結業式</span>'}</span></div>
     ${(!d.start&&!d.canConfig?'<p class="mut" style="margin:6px 0 0">請技士、科主任或管理者先設定開學日和結業式。</p>':'')}</div>`;
   const pc=pendCount();
-  if(pc)h+=`<div class="spill warn" style="flex-wrap:wrap;position:sticky;top:0;z-index:6"><span style="flex:1;min-width:11em">✎ 有 <b>${pc}</b> 格改了還沒儲存。<b>按「儲存進度表」才會生效</b>，排給老師的材料單才會出現。</span><button class="btn sm" data-a="scSave" ${S.busy?'disabled':''}>${S.busy||'儲存進度表'}</button><button class="btn ghost sm" data-a="scDiscard">放棄修改</button></div>`;
+  if(pc)h+=`<div class="spill warn" style="flex-wrap:wrap;position:sticky;top:0;z-index:6"><span style="flex:1;min-width:11em">✎ 有 <b>${pc}</b> 格改了還沒儲存。<b>按「儲存進度表」才會生效</b>，排給老師的材料單才會出現。</span><button class="btn sm" data-a="scSave" ${S.busy?'disabled':''}>${S.busy||'儲存進度表'}</button><button class="btn ghost sm" data-a="scUndo" ${(S.sc.undo||[]).length?'':'disabled'}>↶ 復原上一步</button><button class="btn ghost sm" data-a="scDiscard">放棄修改</button></div>`;
   if(!d.weeks.length&&!d.tables.some(x=>x.weeks&&x.weeks.length))return h;
   if(!d.tables.length)return h+`<p class="sub">這學期還沒有進度表。${d.canConfig?'請到「教學進度表管理」分頁設定。':'請技士、科主任、管理者先設定這學期要有哪些進度表。'}</p>`;
   let t=schedTable(S.sc.tab)||d.tables[0];S.sc.tab=t.id;
