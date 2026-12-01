@@ -2443,7 +2443,8 @@ function applyBoot(d,first){
   S.dept=(S.entries[0]&&S.entries[0].dept)||'日間部';S.course=(S.entries[0]&&S.entries[0].course)||(S.courses[S.dept]||[])[0]||'';
   const t0=today(),w0=weekStart(t0);S.rgFrom=w0;S.rgTo=addDays(w0,6);
   S.view=S.user.role==='技士'?'tech':'sched';S.step=S.entries.some(e=>e.sid)?3:0;S.sstep=S.step;S.estep=1;
-  if(S.entries.some(e=>e.sid))S.info=`已載入你的 ${S.entries.filter(e=>e.sid).length} 堂進度表的課。要改別的地方，直接點上面的步驟。`;
+  try{const L=JSON.parse(sessionStorage.getItem('prep_loc')||'null');if(L&&L.em===S.user.email&&L.trial===!!S.trial&&['sched','extra','status','arch','admin','tech'].includes(L.view)&&(!['admin','tech'].includes(L.view)||realStaff())){S.view=L.view;S.step=+L.step||0;S.sstep=+L.sstep||0;S.estep=+L.estep||1;if(L.tab)S.sc.tab=L.tab;S.locRestored=true;}}catch(e){}
+  if(!S.locRestored&&S.entries.some(e=>e.sid))S.info=`已載入你的 ${S.entries.filter(e=>e.sid).length} 堂進度表的課。要改別的地方，直接點上面的步驟。`;
 }
 async function runDiag(){
   const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99999;background:#fff;color:#000;overflow:auto;padding:16px;font:13px/1.5 monospace;white-space:pre-wrap';
