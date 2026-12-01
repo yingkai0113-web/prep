@@ -147,6 +147,7 @@ h3.hh{font-size:15px;margin:14px 0 6px;color:var(--mut);font-weight:500}
 .thead::after{content:'';}
 .tr .x{justify-self:end}
 .thead{color:var(--mut);font-size:13px}
+.tr .nm .nmin{width:100%;padding:5px 7px;font-weight:700;font-size:15px}
 .tr .nm small{color:var(--mut);display:block;font-size:12px;line-height:1.3}
 .tr .rv{display:flex;align-items:center;gap:4px}
 .tr .rv .in{padding:5px 6px}
@@ -242,6 +243,7 @@ function lines(e){
     else if(!it.kind&&it.per!==null){o.mode='per';o.orig=it.per;o.per=r2((has?ov[it.id]:it.per)*k);o.total=r3(o.per*e.sets);o.changed=has;}
     else if(!it.kind&&it.total!==null){o.mode='fixed';o.orig=it.total;o.total=has?ov[it.id]:it.total;o.changed=has;}
     else o.text=it.kind==='適量'?'適量':(/^範圍 /.test(it.kind||'')?it.kind.replace(/^範圍 /,''):'原表沒填');
+    const rn=it.extra?null:(e.conv||{})['n:'+it.id];o.origRaw=it.raw;if(rn&&rn.name){o.raw=rn.name;o.renamed=true;}
     return o;});
 }
 function parseYield(s){
@@ -311,7 +313,7 @@ function syncEntries(){}
 const entriesOk=scope=>S.entries.filter(e=>scope==='extra'?!e.sid:!!e.sid).every(e=>pd(e.date)&&e.course&&(scope!=='extra'||!e.cls||(S.classes[e.dept]||[]).includes(e.cls)));      // 進度表排的課，班級名稱跟著進度表（例如「技藝競賽選手」不在一般班級清單裡也沒關係）
 /* 「有沒有改過、送出了沒」：用內容指紋比對 */
 const sigOf=es=>JSON.stringify(es.map(e=>JSON.stringify([e.pid,e.dept,e.course,e.date,e.cls,e.sets,e.scale,e.yFrom||null,e.yTo||null,e.yUnit||'',Object.keys(e.ov||{}).sort().map(k=>[k,e.ov[k]]),
-  e.tools?e.tools.filter(t=>t.name.trim()).map(t=>[t.who,t.name.trim(),t.qty.trim()]):null,(e.extra||[]).map(x=>[x.per===undefined?null:x.per,x.total===undefined?null:x.total,x.unit,x.kind||'']),(e.omit||[]).slice().sort(),e.title||'',Object.keys(e.conv||{}).sort().map(k=>[k,e.conv[k]])])).sort());
+  e.tools?e.tools.filter(t=>t.name.trim()).map(t=>[t.who,t.name.trim(),t.qty.trim()]):null,(e.extra||[]).map(x=>[x.per===undefined?null:x.per,x.total===undefined?null:x.total,x.unit,x.kind||'',x.raw||'']),(e.omit||[]).slice().sort(),e.title||'',Object.keys(e.conv||{}).sort().map(k=>[k,e.conv[k]])])).sort());
 const dirty=()=>sigOf(S.entries)!==S.savedSig;
 
 /* ---------- 畫面 ---------- */
@@ -489,11 +491,12 @@ function rowHTML(e,l){
   const back=l.conv?`<small><button class="linkb" style="font-size:12px" data-a="cvreset" data-i="${ix}" data-r="${esc(l.id)}">改回原本的「${esc(l.origText||'')}」</button></small>`:'';
   const noteTxt=[l.extra?'另外加的':'',l.note,l.procure&&l.mode!=='text'?('原表：'+l.procure):''].filter(Boolean).join('；');
   const rm=`<button class="x" data-a="${l.extra?'xrem':'mrem'}" data-i="${ix}" data-r="${esc(l.id)}" title="這堂課不要這項材料" aria-label="刪掉材料 ${esc(l.raw)}">×</button>`;
+  const nmIn=`<input class="in nmin" data-k="rname" data-i="${ix}" data-r="${esc(l.id)}" value="${esc(l.raw)}" list="stdlist" maxlength="30" aria-label="材料名稱（可以改）">${l.renamed?`<small><button class="linkb" style="font-size:12px" data-a="rnreset" data-i="${ix}" data-r="${esc(l.id)}">名稱改回原本的「${esc(l.origRaw)}」</button></small>`:''}`;
   if(l.mode==='text'){       // 適量、範圍、原表沒填數量：也列在材料表裡；點一下可以改成有數量的（會加總）或改文字
     const form=S.cv&&S.cv.i===ix&&S.cv.id===l.id?cvFormHTML():'';
-    return `<div class="tr" data-r="${esc(l.id)}"><span class="nm">${esc(l.raw)}${noteTxt?`<small>${esc(noteTxt)}</small>`:''}<small>不加總</small>${back}</span><span class="rv"><button class="btn sm ghost" style="white-space:normal;text-align:left" data-a="cvopen" data-i="${ix}" data-r="${esc(l.id)}" title="改數量，或變成會加總" aria-label="改「${esc(l.raw)}」的數量">${esc(l.text)} ✎</button></span><span class="tot mut">—</span>${rm}</div>${form}`;
+    return `<div class="tr" data-r="${esc(l.id)}"><span class="nm">${nmIn}${noteTxt?`<small>${esc(noteTxt)}</small>`:''}<small>不加總</small>${back}</span><span class="rv"><button class="btn sm ghost" style="white-space:normal;text-align:left" data-a="cvopen" data-i="${ix}" data-r="${esc(l.id)}" title="改數量，或變成會加總" aria-label="改「${esc(l.raw)}」的數量">${esc(l.text)} ✎</button></span><span class="tot mut">—</span>${rm}</div>${form}`;
   }
-  return `<div class="tr" data-r="${esc(l.id)}"><span class="nm">${esc(l.raw)}${noteTxt?`<small>${esc(noteTxt)}</small>`:''}${l.mode==='fixed'?'<small>固定總量，不跟組數變</small>':''}${back}</span>
+  return `<div class="tr" data-r="${esc(l.id)}"><span class="nm">${nmIn}${noteTxt?`<small>${esc(noteTxt)}</small>`:''}${l.mode==='fixed'?'<small>固定總量，不跟組數變</small>':''}${back}</span>
   <span class="rv"><input class="in ${l.changed?'chg':''}" type="number" inputmode="decimal" step="any" min="0" data-k="cell" data-i="${ix}" data-r="${esc(l.id)}" value="${l.mode==='per'?l.per:l.total}"><span class="u">${esc(u)}</span></span>
   <span class="tot" data-tot>${fmt(l.total)}${esc(u)}</span>${rm}</div>`;
 }
@@ -1315,7 +1318,7 @@ document.addEventListener('click',async ev=>{
     const x=S.hu.list[+b.dataset.k],e=S.entries[S.hu.i],ids=new Set((S.cat.items[e.pid]||[]).map(i=>i.id));
         Object.assign(e,{title:x.title||'',scale:x.scale||1,yFrom:x.yFrom||null,yTo:x.yTo||null,yUnit:x.yUnit||'',ov:Object.fromEntries(Object.entries(x.ov||{}).filter(([k])=>ids.has(k))),
       extra:(x.extra||[]).map((r,n)=>({id:'x-new'+(n+1),raw:r.raw,per:r.per===undefined?null:r.per,total:r.total===undefined?null:r.total,unit:r.unit||'g',kind:r.kind||'',note:r.note||''})),
-      tools:x.tools&&x.tools.length?x.tools.map(t=>({who:t.who,name:t.name,qty:t.qty})):null,omit:(x.omit||[]).filter(id=>ids.has(id)),conv:Object.fromEntries(Object.entries(x.conv||{}).filter(([k])=>ids.has(k)))});
+      tools:x.tools&&x.tools.length?x.tools.map(t=>({who:t.who,name:t.name,qty:t.qty})):null,omit:(x.omit||[]).filter(id=>ids.has(id)),conv:Object.fromEntries(Object.entries(x.conv||{}).filter(([k])=>ids.has(k)||(k.startsWith('n:')&&ids.has(k.slice(2)))))});
     S.hu=null;S.info='已把以前的修改套到這一堂。要再調整，直接改就好。';return render();}
   if(a==='umReload'){S.um.err='';S.um.list=null;return render();}
   if(a==='umNew'){S.um.ed={old:'',email:'',name:'',role:'老師'};S.um.bulk=null;return render();}
@@ -1397,6 +1400,7 @@ document.addEventListener('click',async ev=>{
     S.xf=null;S.info=`已加入「${raw}」。`;return render();}
   if(a==='cvopen'){const ix=+b.dataset.i,id=b.dataset.r,l=lines(S.entries[ix]).find(x=>x.id===id);S.cv={i:ix,id,raw:l.raw,orig:l.origText||l.text,mode:'per',val:'',unit:'g'};return render();}
   if(a==='cvcancel'){S.cv=null;return render();}
+  if(a==='rnreset'){const e=S.entries[+b.dataset.i];delete e.conv['n:'+b.dataset.r];return render();}
   if(a==='cvreset'){const e=S.entries[+b.dataset.i];delete e.conv[b.dataset.r];return render();}
   if(a==='cvapply'){
     const f=S.cv,e=S.entries[f.i];
@@ -1574,6 +1578,10 @@ document.addEventListener('input',ev=>{
     return;}
   const k=t.dataset.k;if(!k)return;const i=+t.dataset.i,e=S.entries[i];
   if(k==='tname'||k==='tqty'){ensureTools(e)[+t.dataset.ti][k==='tname'?'name':'qty']=t.value;return;}
+  if(k==='rname'){const id=t.dataset.r,v=t.value.slice(0,30),ex=(e.extra||[]).find(x=>x.id===id);
+    if(ex){ex.raw=v;delete ex.std;}
+    else{const it=(S.cat.items[e.pid]||[]).find(x=>x.id===id);if(!v.trim()||(it&&v.trim()===it.raw))delete e.conv['n:'+id];else e.conv['n:'+id]={mode:'name',name:v.trim()};}
+    return;}
   if(k==='catname'){S.catAdd=t.value;return;}
   if(k==='rstxt'){S.rs.txt=t.value;return;}
   if(k==='umname'){S.um.ed.name=t.value;return;}
@@ -1623,6 +1631,7 @@ document.addEventListener('change',ev=>{
   if(k0(t)==='tTeacher'){S.tTeacher=t.value;return loadRange();}
   if(k0(t)==='umrole'){S.um.ed.role=t.value;return;}
   const k=t.dataset.k;if(!k)return;
+  if(k==='rname'){const e=S.entries[+t.dataset.i],ex=(e.extra||[]).find(x=>x.id===t.dataset.r);if(ex&&!(ex.raw||'').trim())ex.raw=t.defaultValue;return render();}
   if(k==='rgFrom'||k==='rgTo'){
     if(!pd(t.value))return;
     if(k==='rgFrom'){S.rgFrom=t.value;if(S.rgTo<S.rgFrom)S.rgTo=S.rgFrom;}else{S.rgTo=t.value;if(S.rgTo<S.rgFrom)S.rgFrom=S.rgTo;}

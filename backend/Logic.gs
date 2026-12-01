@@ -181,6 +181,8 @@ function L_lines(entry, cat) {
     } else {
       o.text = it.kind === '適量' ? '適量' : (/^範圍 /.test(it.kind || '') ? it.kind.replace(/^範圍 /, '') : '原表沒填');
     }
+    var rn = it.extra ? null : (entry.conv || {})['n:' + it.id];                          // 老師只在這堂課改了材料名稱：申請單、統計都用新名稱
+    if (rn && rn.name) { o.raw = rn.name; o.std = (cat.nameMap && cat.nameMap[rn.name]) || rn.name; }
     return o;
   });
 }
@@ -232,6 +234,11 @@ function L_cleanEntry(e, cat, free) {
   var conv = {};
   Object.keys(e.conv || {}).forEach(function (k) {                          // 只有「適量、範圍、原表沒填」這類材料可以改成數量
     var c = e.conv[k] || {}, u = L_safeText(c.unit, 6) || 'g';
+    if (k.indexOf('n:') === 0) {                                                    // 「n:列ID」＝這堂課把這個材料改了名稱
+      var rid = k.slice(2), rnm = L_safeText(c.name, 30), orig = (cat.items[e.pid] || []).filter(function (it) { return it.id === rid; })[0];
+      if (orig && rnm && rnm !== orig.raw && omit.indexOf(rid) < 0) conv[k] = { mode: 'name', name: rnm };
+      return;
+    }
     if (!textIds[k] || omit.indexOf(k) >= 0) return;
     if (c.mode === 'per') { var v = Number(c.per); if (isFinite(v) && v >= 0 && v <= 1000000) conv[k] = { mode: 'per', per: r4(v), unit: u }; }
     else if (c.mode === 'fixed') { var t = Number(c.total); if (isFinite(t) && t >= 0 && t <= 1000000) conv[k] = { mode: 'fixed', total: Math.round(t * 1000) / 1000, unit: u }; }
