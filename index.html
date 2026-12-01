@@ -1736,14 +1736,21 @@ document.addEventListener('touchstart',ev=>{
   const t0=ev.touches[0],td=ev.target.closest&&ev.target.closest(BXSEL);if(!td||ev.target.closest('button'))return;
   if(BXP)clearTimeout(BXP.t);
   const x=t0.clientX,y=t0.clientY;
-  BXP={x,y,t:setTimeout(()=>{if(BXP&&bxStart(x,y,td)){BXP.on=true;if(navigator.vibrate)navigator.vibrate(30);if(BXD.mode==='sel'){S.sc.box={tid:S.sc.tab,rows:[BXD.g.rows[BXD.r0]],cols:[BXD.g.cols[BXD.c0]]};applyBox();}}},350)};
+  BXP={x,y,t:setTimeout(()=>{if(BXP&&bxStart(x,y,td)){BXP.on=true;if(navigator.vibrate)navigator.vibrate(30);if(BXD.mode==='sel'){S.sc.box={tid:S.sc.tab,rows:[BXD.g.rows[BXD.r0]],cols:[BXD.g.cols[BXD.c0]]};applyBox();}}},450)};
 },{passive:true});
 document.addEventListener('touchmove',ev=>{
   if(!BXP)return;const t0=ev.touches[0];
   if(BXP.on){if(ev.cancelable)ev.preventDefault();bxMove(t0.clientX,t0.clientY);return;}
   if(Math.abs(t0.clientX-BXP.x)+Math.abs(t0.clientY-BXP.y)>10){clearTimeout(BXP.t);BXP=null;}
 },{passive:false});
-document.addEventListener('touchend',()=>{const was=BXP&&BXP.on,moved=BXD&&BXD.moved;bxUp();if(was){BXSUP=Date.now();if(!moved&&S.sc.box)render();}});
+let TAP=null;
+document.addEventListener('touchstart',ev=>{TAP=null;if(ev.touches.length!==1)return;const t0=ev.touches[0],td=ev.target.closest&&ev.target.closest(BXSEL);if(td&&!ev.target.closest('button'))TAP={td,x:t0.clientX,y:t0.clientY,t:Date.now(),el:ev.target};},{passive:true});
+document.addEventListener('touchend',ev=>{
+  const was=BXP&&BXP.on,moved=BXD&&BXD.moved,tp=TAP;TAP=null;bxUp();
+  if(was){BXSUP=Date.now();if(!moved&&S.sc.box)render();return;}
+  // 輕點格子：自己送出點擊，手機瀏覽器沒送也不會點了沒反應（擋掉瀏覽器自己的那一次，避免點兩下）
+  if(tp&&tp.td.isConnected&&ev.cancelable&&Date.now()-tp.t<600&&ev.changedTouches[0]&&Math.abs(ev.changedTouches[0].clientX-tp.x)+Math.abs(ev.changedTouches[0].clientY-tp.y)<10){ev.preventDefault();tp.el.click();}
+},{passive:false});
 document.addEventListener('touchcancel',()=>{if(BXP){clearTimeout(BXP.t);BXP=null;}BXD=null;clearTarget();$$(BXSEL).forEach(t=>t.style.outline='');});
 const bxUp=()=>{
   if(BXP){clearTimeout(BXP.t);const was=BXP.on;BXP=null;if(was)$$(BXSEL).forEach(t=>t.style.outline='');}
