@@ -1994,10 +1994,15 @@ function apiTrialSet(on, mode) {
       var real = SpreadsheetApp.getActiveSpreadsheet();
       var cp = real.copy('員林農工材料單系統（試用資料）');
       try { cp.setSpreadsheetTimeZone(TZ); } catch (e) {}
-      if (mode === 'blank') {                                                          // 空白：留下材料單目錄、使用者名單、設定、課程清單；老師排的課、進度表、備份全部清空
+      if (mode === 'blank') {                                                          // 空白：留下材料單目錄、設定、課程清單、技士和主任和管理者；老師排的課、進度表、備份全部清空
         ['排課', '教學進度表', '教學進度內容', '刪除前備份', '刪除紀錄'].forEach(function (n) {
           var sh = cp.getSheetByName(n); if (sh && sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
         });
+        var us = cp.getSheetByName('使用者');                                              // 老師也要不見（技士、科主任、管理者留著，不然沒人登入得了）
+        if (us && us.getLastRow() > 1) {
+          var uv = us.getRange(1, 1, us.getLastRow(), Math.max(3, us.getLastColumn())).getValues(), ri = uv[0].indexOf('角色');
+          for (var ui = uv.length - 1; ui >= 1; ui--) if (normRole_(uv[ui][ri < 0 ? 2 : ri]) === '老師') us.deleteRow(ui + 1);
+        }
       }
       if (id) { try { DriveApp.getFileById(id).setTrashed(true); } catch (e2) {} }
       id = cp.getId(); pr.setProperty('TRIAL_ID', id);
