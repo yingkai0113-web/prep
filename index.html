@@ -136,6 +136,7 @@ h3.hh{font-size:15px;margin:14px 0 6px;color:var(--mut);font-weight:500}
 .btn{border:0;background:var(--pri);color:#fff;border-radius:10px;padding:10px 16px;font-weight:500}
 .btn.ghost{background:#E2EBE8;color:var(--ink)}
 .btn.sm{padding:6px 10px;font-size:14px}
+.bigbtns .btn.sm{padding:10px 14px;font-size:16px;font-weight:700}
 .btn[disabled]{background:#C9D5D0;color:#6E837C;cursor:default}
 .x{border:0;background:transparent;color:var(--mut);font-size:20px;padding:4px 8px}
 .ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#F6FAF8;border-radius:10px;padding:10px;margin-bottom:10px}
@@ -540,7 +541,7 @@ function card3(i){
       <div data-xform>${xformHTML(i)}</div>
       <div style="height:0;border-top:3px dashed #8FB3A5;margin:22px 0 14px"></div><div style="margin:0 0 6px;padding:7px 10px;background:#DDEBE6;border-left:6px solid var(--pri);border-radius:6px;font-weight:700;font-size:16px;color:var(--pri)">② 準備器具（技士 ${nt1} 項、小老師 ${tl.length-nt1} 項${Array.isArray(e.tools)?'・已調整':''}）</div>${WHO.map(([w,l])=>toolGroup(i,w,l)).join('')}
       <div style="height:0;border-top:3px dashed #8FB3A5;margin:22px 0 14px"></div><button class="okbox ${ok?'on':''}" data-a="okEntry" data-i="${i}"><b>${ok?'☑':'☐'}</b> ${ok?'已確認，重量和器具都沒問題（再點一下取消）':'我看完了，重量和器具都沒問題'}</button>
-      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${S.entries.some((x,j)=>j!==i&&x.pid===e.pid)?`<button class="btn sm ghost" data-a="applyAll" data-i="${i}">套用到其他同產品的課（材料和器具）</button>`:''}<button class="btn sm ${S.hist[e.pid]?'':'ghost'}" data-a="histOpen" data-i="${i}">${S.hist[e.pid]?'以前改過，叫出來沿用':'叫出以前的紀錄'}</button><button class="btn sm ghost" data-a="resetEntry" data-i="${i}">全部還原成模板</button></div></div>`:''}</div>`;
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap" class="bigbtns">${S.entries.some((x,j)=>j!==i&&x.pid===e.pid)?`<button class="btn sm ghost" data-a="applyAll" data-i="${i}">套用到其他同產品的課（材料和器具）</button>`:''}<button class="btn sm ${S.hist[e.pid]?'':'ghost'}" data-a="histOpen" data-i="${i}">${S.hist[e.pid]?'以前改過，叫出來沿用':'叫出以前的紀錄'}</button><button class="btn sm ghost" data-a="resetEntry" data-i="${i}">全部還原成模板</button></div></div>`:''}</div>`;
 }
 function step3(){
   const gs=groups(true);
@@ -555,7 +556,7 @@ const WHO=[['技士','技士準備'],['實習股長','小老師準備']];
 function toolGroup(i,who,label){
   const e=S.entries[i],list=toolsOf(e).map((t,ti)=>[t,ti]).filter(([t])=>t.who===who);
   const other=who==='技士'?'小老師':'技士';
-  return `<h3 class="hh" style="margin-top:10px">${label}（${list.length}）</h3>${list.map(([t,ti])=>`<div class="tr2"><input class="in" list="toollist" data-k="tname" data-i="${i}" data-ti="${ti}" value="${esc(t.name)}" placeholder="器具名稱" maxlength="30" aria-label="器具名稱"><input class="in" data-k="tqty" data-i="${i}" data-ti="${ti}" value="${esc(t.qty)}" placeholder="例如 4支" maxlength="20" aria-label="數量"><button class="mv" data-a="tmove" data-i="${i}" data-ti="${ti}" title="改給${other}準備" aria-label="改給${other}準備">⇄</button><button class="x" data-a="tdel" data-i="${i}" data-ti="${ti}" title="不需要這項" aria-label="刪掉這項器具">×</button></div>`).join('')||'<p class="mut" style="margin:0 0 6px">沒有。</p>'}
+  return `<h3 class="hh" style="margin:14px 0 6px;padding:5px 10px;font-size:15px;font-weight:700;color:${who==='技士'?'#1F5A8A':'#9A5B00'};background:${who==='技士'?'#E3EFFA':'#FFF0D6'};border-left:5px solid ${who==='技士'?'#3A86C8':'#E8A200'};border-radius:5px">${who==='技士'?'🔧 ':'🧑‍🎓 '}${label}（${list.length}）</h3>${list.map(([t,ti])=>`<div class="tr2"><input class="in" list="toollist" data-k="tname" data-i="${i}" data-ti="${ti}" value="${esc(t.name)}" placeholder="器具名稱" maxlength="30" aria-label="器具名稱"><input class="in" data-k="tqty" data-i="${i}" data-ti="${ti}" value="${esc(t.qty)}" placeholder="例如 4支" maxlength="20" aria-label="數量"><button class="mv" data-a="tmove" data-i="${i}" data-ti="${ti}" title="改給${other}準備" aria-label="改給${other}準備">⇄</button><button class="x" data-a="tdel" data-i="${i}" data-ti="${ti}" title="不需要這項" aria-label="刪掉這項器具">×</button></div>`).join('')||'<p class="mut" style="margin:0 0 6px">沒有。</p>'}
   <button class="btn sm ghost" data-a="tadd" data-i="${i}" data-w="${who}">＋ 加器具</button>`;
 }
 function card4(i){
