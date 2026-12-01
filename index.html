@@ -94,9 +94,9 @@ h2{font-size:20px;margin:0 0 4px}
 .sgrid th.wkc,.sgrid th.dtc{width:4.6em;background:#F3F7F5;font-size:15px}.sgrid th.wkc small{white-space:nowrap;font-size:12px}.sgrid th.wkc{position:sticky;left:0;z-index:2}.sgrid th.dtc{position:sticky;left:4.6em;z-index:2}.sgrid th.vac{background:#FFF1DA}.sgrid button.ad{display:block;margin:3px auto 0;border:1px dashed var(--pri);background:#fff;color:var(--pri);border-radius:6px;font-size:10px;padding:1px 3px;cursor:pointer;line-height:1.3}.sgrid th.g{font-weight:600;background:#EEF6F2}
 .sgrid td.sc{cursor:pointer;min-height:50px;height:54px}.sgrid td.me{background:#FFF6D0;box-shadow:inset 0 0 0 2px #E8A200}.sgrid td.note{background:#EEF1F0;color:#5D716B}.sgrid td.empty{color:#9DB0A8}
 .sgrid{user-select:none;-webkit-user-select:none}
-.sgrid td.bx{background:#DCE9FF !important;box-shadow:inset 0 var(--t,0) 0 #2F6FDB,inset 0 calc(-1*var(--b,0)) 0 #2F6FDB,inset var(--l,0) 0 0 #2F6FDB,inset calc(-1*var(--r,0)) 0 0 #2F6FDB !important}
+.sgrid td.bx{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.16) 0 6px,transparent 6px 12px) !important;box-shadow:inset 0 var(--t,0) 0 #111,inset 0 calc(-1*var(--b,0)) 0 #111,inset var(--l,0) 0 0 #111,inset calc(-1*var(--r,0)) 0 0 #111 !important}
 .sgrid td.bxT{--t:3px}.sgrid td.bxB{--b:3px}.sgrid td.bxL{--l:3px}.sgrid td.bxR{--r:3px}
-.sgrid td.bxc{background:#FFE9C7 !important;box-shadow:inset 0 var(--t,0) 0 #E8590C,inset 0 calc(-1*var(--b,0)) 0 #E8590C,inset var(--l,0) 0 0 #E8590C,inset calc(-1*var(--r,0)) 0 0 #E8590C !important}
+.sgrid td.bxc{background-image:repeating-linear-gradient(135deg,rgba(123,44,191,.30) 0 6px,transparent 6px 12px) !important;box-shadow:inset 0 var(--t,0) 0 #7B2CBF,inset 0 calc(-1*var(--b,0)) 0 #7B2CBF,inset var(--l,0) 0 0 #7B2CBF,inset calc(-1*var(--r,0)) 0 0 #7B2CBF !important}
 .sgrid td.sc{position:relative}.sgrid button.cp{position:absolute;top:1px;right:1px;border:0;background:rgba(255,255,255,.75);color:var(--pri);font-size:13px;line-height:1;padding:2px 4px;border-radius:5px;cursor:pointer}.sgrid td.pd{box-shadow:inset 0 0 0 2px #E39B2B}.sgrid.pm td.sc{outline:1px dashed var(--pri);outline-offset:-2px}
 .sgrid button.sw{border:1px dashed var(--pri);background:#fff;color:var(--pri);border-radius:8px;font-size:11px;padding:3px 6px;cursor:pointer}
 .gwrap{margin:0 0 14px}
@@ -343,6 +343,8 @@ function render(){
   if(S.remind)h+=remindModal();
   if(S.busyA==='trial')h+=`<div style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;display:flex;align-items:center;justify-content:center"><div style="background:#fff;border-radius:14px;padding:22px 28px;text-align:center;max-width:320px"><div style="width:38px;height:38px;border:4px solid #ddd;border-top-color:#E8590C;border-radius:50%;margin:0 auto 12px;animation:tspin 0.9s linear infinite"></div><b>${esc(S.busy||'處理中…')}</b><p class="mut" style="margin:8px 0 0">請不要關掉或重新整理頁面，完成後會自動重新載入。</p></div></div><style>@keyframes tspin{to{transform:rotate(360deg)}}</style>`;
   if(S.sc&&S.sc.dropAsk)h+=dropModal();
+  {const PV=S.view==='sched'?{3:0,5:3}:S.view==='extra'?{2:1,3:2,5:3}:null,pn=PV&&PV[S.step];
+   if(pn!==undefined&&!S.ed&&!S.sc.cellEd&&!S.exDlg&&!S.sent)h+=`<button class="btn" data-a="step" data-n="${pn}" style="position:fixed;left:12px;bottom:78px;z-index:40;box-shadow:0 3px 14px rgba(0,0,0,.3);font-size:16px;padding:10px 16px">← 返回</button>`;}
   if(S.sc&&S.sc.boxAsk)h+=boxAskModal();
   if(S.sc&&S.sc.boxConf)h+=boxConfModal();
   if(S.termDlg)h+=termModal();
@@ -2001,8 +2003,8 @@ function gridHTML(t,H){
     for(let x=1;x<=7;x++)if(!reg.includes(x)&&cellAt(w.n,c.cls,x))out.push(x);
     return out.sort((a,b)=>a-b);};
   const TSH=['#DDEBFF','#FFE0E0','#DFF3D8','#F0DEFA','#FFE6CC','#D8F3F0'];                    // 同一班有兩位以上老師時，每位老師一種底色（和列印出來的分法一樣）
-  const clsTs={};(H?H.weeks:tWeeks(t)).forEach(w=>t.classes.forEach(c=>{for(let x=0;x<=7;x++){const cl=cellAt(w.n,c.cls,x);if(cl&&cl.kind!=='note'&&cl.groups)cl.groups.forEach(g=>{if(g.teacher&&g.pids&&g.pids.length){const l=clsTs[c.cls]=clsTs[c.cls]||[];if(!l.includes(g.teacher))l.push(g.teacher);}});}}));
-  const shade=(cl,tc)=>{const l=clsTs[cl]||[];if(l.length<2||!tc)return '';const i=l.indexOf(tc);return i<0?'':` style="background:${TSH[i%TSH.length]}"`;};
+  const tchAll=[];(H?H.weeks:tWeeks(t)).forEach(w=>t.classes.forEach(c=>{for(let x=0;x<=7;x++){const cl=cellAt(w.n,c.cls,x);if(cl&&cl.kind!=='note'&&cl.groups)cl.groups.forEach(g=>{if(g.teacher&&g.pids&&g.pids.length){if(!tchAll.includes(g.teacher))tchAll.push(g.teacher);}});}}));
+  const shade=(cl,tc)=>{const l=tchAll;if(l.length<2||!tc)return '';const i=l.indexOf(tc);return i<0?'':` style="background:${TSH[i%TSH.length]}"`;};
   const td=(w,c,x)=>{
     const day=single?dayKey(c,x):0,cell=cellAt(w.n,c.cls,day),cls='sc'+((!H&&pendMap()[pkey(t.id,w.n,c.cls,day)])?' pd':'');
     const pm=!H&&S.sc.clip&&S.sc.clip.tid===t.id,wkClip=pm&&S.sc.clip.kind==='week';
