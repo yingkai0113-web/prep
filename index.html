@@ -93,7 +93,7 @@ h2{font-size:20px;margin:0 0 4px}
 .sgrid th{background:#E1EFEA;font-weight:700}.sgrid th small,.sgrid td small{display:block;font-weight:700;color:var(--mut);font-size:12.5px}
 .sgrid th.wkc,.sgrid th.dtc{width:4.6em;background:#F3F7F5;font-size:15px}.sgrid th.wkc small{white-space:nowrap;font-size:12px}.sgrid th.wkc{position:sticky;left:0;z-index:2}.sgrid th.dtc{position:sticky;left:4.6em;z-index:2}.sgrid th.vac{background:#FFF1DA}.sgrid button.ad{display:block;margin:3px auto 0;border:1px dashed var(--pri);background:#fff;color:var(--pri);border-radius:6px;font-size:10px;padding:1px 3px;cursor:pointer;line-height:1.3}.sgrid th.g{font-weight:600;background:#EEF6F2}
 .sgrid td.sc{cursor:pointer;min-height:50px;height:54px}.sgrid td.me{background:#FFF6D0;box-shadow:inset 0 0 0 2px #E8A200}.sgrid td.note{background:#EEF1F0;color:#5D716B}.sgrid td.empty{color:#9DB0A8}
-.sgrid{user-select:none;-webkit-user-select:none}.sgrid.bxm{touch-action:none}body.phone .btn{min-height:42px}body.phone .sgrid button.cp{font-size:18px;padding:5px 8px}body.phone .sgrid td.sc{min-height:46px}body.phone .top select{font-size:14px!important;padding:4px!important}.sgrid.bxm td{-webkit-touch-callout:none}
+.sgrid{user-select:none;-webkit-user-select:none}body.nohelp .help{display:none!important}.sgrid.bxm{touch-action:none}body.phone .btn{min-height:42px}body.phone .sgrid button.cp{font-size:18px;padding:5px 8px}body.phone .sgrid td.sc{min-height:46px}body.phone .top select{font-size:14px!important;padding:4px!important}.sgrid.bxm td{-webkit-touch-callout:none}
 .sgrid td.bx{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.16) 0 6px,transparent 6px 12px) !important;box-shadow:inset 0 var(--t,0) 0 #111,inset 0 calc(-1*var(--b,0)) 0 #111,inset var(--l,0) 0 0 #111,inset calc(-1*var(--r,0)) 0 0 #111 !important}
 .sgrid td.bxT{--t:3px}.sgrid td.bxB{--b:3px}.sgrid td.bxL{--l:3px}.sgrid td.bxR{--r:3px}
 .sgrid td.bxc{background-image:repeating-linear-gradient(135deg,rgba(123,44,191,.30) 0 6px,transparent 6px 12px) !important;box-shadow:inset 0 var(--t,0) 0 #7B2CBF,inset 0 calc(-1*var(--b,0)) 0 #7B2CBF,inset var(--l,0) 0 0 #7B2CBF,inset calc(-1*var(--r,0)) 0 0 #7B2CBF !important}
@@ -232,6 +232,7 @@ const fmtT=s=>{const m=/^\d{4}-(\d{2})-(\d{2}) (\d{2}:\d{2})/.exec(s||'');return
 const md0=s=>{const d=pd(s);return d?`${d.getUTCMonth()+1}/${d.getUTCDate()}`:''};
 const addDays=(s,n)=>{const d=pd(s);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const weekStart=s=>addDays(s,-((pd(s).getUTCDay()+6)%7));
+const HELP=()=>{try{return localStorage.getItem('prep_help')!=='0';}catch(e){return true;}};
 const DEVP=()=>{try{return localStorage.getItem('prep_dev')||'auto';}catch(e){return 'auto';}};
 const devEff=()=>{const p=DEVP();if(p!=='auto')return p;try{return (matchMedia('(pointer:coarse)').matches||innerWidth<820)?'phone':'pc';}catch(e){return 'pc';}};
 const today=()=>{if(window.PREP_START_DATE)return window.PREP_START_DATE;const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -330,7 +331,7 @@ const dirty=()=>sigOf(S.entries)!==S.savedSig;
 function render(){
   if(!S.user){return;}
   if(S.selActive){S.pendRender=1;return;}                    // 下拉選單正在展開：現在重畫會讓它縮回去，等選完或離開再畫
-  let h=`<div class="top"><div class="brand"><span class="logo">料</span>員林農工材料單系統<span class="term">${esc(S.term)}</span></div><div class="who"><b>${esc(S.user.name)}</b><span class="role">${esc(S.user.role)}</span>${realStaff()?`<button class="linkb" style="font-size:12px;font-weight:600" data-a="asT">${S.asT?'回到管理模式':'切換成老師模式'}</button>`:''}<select data-dev="1" aria-label="介面" style="font-size:12px;padding:1px 2px;border:1px solid #ccc;border-radius:6px;background:#fff"><option value="auto" ${DEVP()==='auto'?'selected':''}>介面：自動（${devEff()==='phone'?'手機':'電腦'}）</option><option value="phone" ${DEVP()==='phone'?'selected':''}>手機／平板</option><option value="pc" ${DEVP()==='pc'?'selected':''}>電腦</option></select><button class="linkb" style="font-size:12px;font-weight:400" data-a="signout">切換帳號</button></div></div>`;
+  let h=`<div class="top"><div class="brand"><span class="logo">料</span>員林農工材料單系統<span class="term">${esc(S.term)}</span></div><div class="who"><b>${esc(S.user.name)}</b><span class="role">${esc(S.user.role)}</span>${realStaff()?`<button class="linkb" style="font-size:12px;font-weight:600" data-a="asT">${S.asT?'回到管理模式':'切換成老師模式'}</button>`:''}<button class="linkb" style="font-size:12px;font-weight:400" data-a="helpToggle">${HELP()?'隱藏說明':'顯示說明'}</button><select data-dev="1" aria-label="介面" style="font-size:12px;padding:1px 2px;border:1px solid #ccc;border-radius:6px;background:#fff"><option value="auto" ${DEVP()==='auto'?'selected':''}>介面：自動（${devEff()==='phone'?'手機':'電腦'}）</option><option value="phone" ${DEVP()==='phone'?'selected':''}>手機／平板</option><option value="pc" ${DEVP()==='pc'?'selected':''}>電腦</option></select><button class="linkb" style="font-size:12px;font-weight:400" data-a="signout">切換帳號</button></div></div>`;
   if(S.trial)h+=`<div style="background:#E8590C;color:#fff;padding:8px 12px;border-radius:8px;margin:8px 0;font-weight:700;text-align:center">⚠ 目前是「試用頁面」：這裡的資料是測試用的，怎麼改、刪都不會影響正式資料。${canTech()?'<button class="btn sm" style="margin-left:8px;background:#fff;color:#E8590C" data-a="trialOff">回到正式資料</button>':''}</div>`;
   const views=S.asT?[['sched','教學進度表'],S.extraOpen&&['extra','額外材料單']].filter(Boolean):[['sched','教學進度表'],canPlan()&&['extra','額外材料單'],canTech()&&['status','教學進度表管理'],canTech()&&['tech','每週材料總量'],canTech()&&['arch','查詢舊資料'],isAdmin()&&['admin','後台']].filter(Boolean);
   if(views.length>1)h+=`<div class="tabs">${views.map(([v,n])=>`<button data-a="view" data-v="${v}" class="${S.view===v?'on':''}">${n}</button>`).join('')}</div>`;
@@ -365,7 +366,7 @@ function render(){
   // 重畫時保留彈出視窗裡每個捲動區的位置（勾選清單時不會跳回最上面）
   const KS='.modal .mb, .modal [style*="overflow:auto"], .modal [style*="overflow-y:auto"]',keep=$$(KS).map(e=>e.scrollTop);
   if(S.sc&&S.sc.undo&&S.sc.undo.length&&!pendCount())S.sc.undo=[];
-  document.body.classList.toggle('phone',devEff()==='phone');
+  document.body.classList.toggle('phone',devEff()==='phone');document.body.classList.toggle('nohelp',!HELP());
   $('#app').innerHTML=h;
   if(S.sc&&S.sc.box)applyBox();
   updUndoBtn();
@@ -377,7 +378,7 @@ function render(){
 function extraHTML(){
   if(!canExtra()){
     const n=S.entries.filter(e=>!e.sid).length;
-    return `<div class="card"><div class="cb" style="padding-top:12px"><b>目前沒有開放「額外材料單」</b><p class="mut" style="margin:6px 0 0">額外材料單是給臨時的活動用的（不在教學進度表裡的材料單）。平常是關閉的，臨時有活動要送材料單，請聯絡技士、科主任或管理者開放。</p>${S.extraNote?`<small class="mut">${esc(S.extraNote)}</small>`:''}${n?`<div style="margin-top:8px"><button class="btn sm ghost" data-a="dlSent">下載之前送出的額外材料單</button></div>`:''}</div></div>`;
+    return `<div class="card"><div class="cb" style="padding-top:12px"><b>目前沒有開放「額外材料單」</b><p class="mut help" style="margin:6px 0 0">額外材料單是給臨時的活動用的（不在教學進度表裡的材料單）。平常是關閉的，臨時有活動要送材料單，請聯絡技士、科主任或管理者開放。</p>${S.extraNote?`<small class="mut">${esc(S.extraNote)}</small>`:''}${n?`<div style="margin-top:8px"><button class="btn sm ghost" data-a="dlSent">下載之前送出的額外材料單</button></div>`:''}</div></div>`;
   }
   if(S.step<1||S.step>5)S.step=1;
   if(S.step===4)S.step=3;
@@ -409,7 +410,7 @@ function flowHTML(){
     return h+schedHTML()+((n||pendCount())?bar(pendCount()?`有 ${pendCount()} 格還沒儲存`:dr?`進度表排給你 ${dr} 堂，等你確認`:`${n} 堂課`,`<button class="btn" data-a="step" data-n="3">${pendCount()?'儲存並下一步：確認重量':'下一步：確認重量'}</button>`):'');
   }
   h+=sentPill();
-  if(!sc().length)return h+`<div class="card"><div class="cb" style="padding-top:12px"><b>還沒有要確認的材料單</b><p class="mut" style="margin:6px 0 0">先到「教學進度表」把課排好，材料單就會出現在這裡。不在進度表裡的課，到「額外材料單」新增。</p><button class="btn" style="margin-top:8px" data-a="step" data-n="0">回教學進度表</button></div></div>`;
+  if(!sc().length)return h+`<div class="card"><div class="cb" style="padding-top:12px"><b>還沒有要確認的材料單</b><p class="mut help" style="margin:6px 0 0">先到「教學進度表」把課排好，材料單就會出現在這裡。不在進度表裡的課，到「額外材料單」新增。</p><button class="btn" style="margin-top:8px" data-a="step" data-n="0">回教學進度表</button></div></div>`;
   return h+((S.step===3||S.step===4)?step3():step5())+`<div style="margin-top:10px;text-align:center"><button class="linkb" data-a="view" data-v="extra">臨時活動要開進度表以外的材料單？到「額外材料單」</button></div>`;
 }
 function sentPill(){
@@ -454,7 +455,7 @@ function confirmHTML(){
   S.entries.forEach((e,i)=>{if(!inScope(e))return;const k=[e.date,e.cls,e.pid,e.course].join('|');if(seen[k]!==undefined){dup.push(i);dup.push(seen[k]);}else seen[k]=i;});
   return `<div class="modal"><div class="mb">
   <h2 style="margin:0 0 6px">送出前，請再確認一次</h2>
-  <p class="mut" style="margin:0 0 10px">共 ${sc().length} 堂課。請對照你的課表，<b>日期（星期）、產品</b>有沒有對？分成「課程｜班級」，比較好核對。</p>
+  <p class="mut help" style="margin:0 0 10px">共 ${sc().length} 堂課。請對照你的課表，<b>日期（星期）、產品</b>有沒有對？分成「課程｜班級」，比較好核對。</p>
   ${sc().some(e=>!S.seen.has(eKey(e)))?`<div class="spill warn">還有 ${sc().filter(e=>!S.seen.has(eKey(e))).length} 堂課的重量你還沒打勾確認過。用預設的量也可以直接送出；想再看，按「不對，回去改」。</div>`:''}
   ${sc().some(e=>!S.seen4.has(eKey(e)))?`<div class="spill warn">器具還有 ${sc().filter(e=>!S.seen4.has(eKey(e))).length} 堂課你還沒看過（用模板帶入的也可以直接送出）。</div>`:''}
   ${dup.length?`<div class="err">⚠ 有重複的課（同一天、同班、同一個產品排了兩次），請確認是不是多按了。</div>`:''}
@@ -480,10 +481,10 @@ function step1(){
     body=`<p class="sub">模板裡沒有的，自己建一張。建好只有你看得到，之後可以重複用。</p><div class="tiles">${mine.map(wrapEd).join('')}<button class="tile add" data-a="edNew">＋ 自創一張材料單</button></div>`;
   }else if(S.tab==='共'){
     const sh=S.cat.products.filter(p=>p.custom&&!p.deleted&&p.shared&&!p.category);
-    body=`<p class="sub">${isAdmin()?'這裡的材料單所有老師都選得到。':'管理者建立、大家都能選的材料單。'}</p><div class="tiles">${sh.map(p=>isAdmin()?wrapEd(p):tile(p)).join('')}${isAdmin()?'<button class="tile add" data-a="edNew" data-sh="1">＋ 新增共用材料單</button>':''}</div>${!sh.length&&!isAdmin()?'<p class="sub">目前還沒有共用的材料單。</p>':''}`;
+    body=`<p class="sub help">${isAdmin()?'這裡的材料單所有老師都選得到。':'管理者建立、大家都能選的材料單。'}</p><div class="tiles">${sh.map(p=>isAdmin()?wrapEd(p):tile(p)).join('')}${isAdmin()?'<button class="tile add" data-a="edNew" data-sh="1">＋ 新增共用材料單</button>':''}</div>${!sh.length&&!isAdmin()?'<p class="sub">目前還沒有共用的材料單。</p>':''}`;
   }else if(S.tab.startsWith('c:')){
     const name=S.tab.slice(2),l=S.cat.products.filter(p=>p.category===name&&!p.deleted&&(isAdmin()||!p.hidden));
-    body=`<p class="sub">${isAdmin()?'要把材料單放進這個分類：到材料單右邊的「修改」，選「分類」。':''}</p><div class="tiles">${l.map(p=>isAdmin()?wrapEd(p):tile(p)).join('')}${isAdmin()?`<button class="tile add" data-a="edNew" data-sh="1" data-cat="${esc(name)}">＋ 新增產品</button>`:''}</div>${!l.length?'<p class="sub">這個分類裡還沒有材料單。</p>':''}
+    body=`<p class="sub help">${isAdmin()?'要把材料單放進這個分類：到材料單右邊的「修改」，選「分類」。':''}</p><div class="tiles">${l.map(p=>isAdmin()?wrapEd(p):tile(p)).join('')}${isAdmin()?`<button class="tile add" data-a="edNew" data-sh="1" data-cat="${esc(name)}">＋ 新增產品</button>`:''}</div>${!l.length?'<p class="sub">這個分類裡還沒有材料單。</p>':''}
       ${isAdmin()?`<div style="margin-top:14px">${S.catDel===name?`<button class="btn danger sm" data-a="catDelYes">確定刪除分類</button> <button class="btn ghost sm" data-a="catDelNo">取消</button><p class="mut">刪除分類後，裡面的材料單會回到原本的年級（或共用），材料單本身不會不見。</p>`:`<button class="btn ghost sm" data-a="catDelAsk">刪除「${esc(name)}」這個分類</button>`}</div>`:''}`;
   }else{
     const ps=S.cat.products.filter(p=>!p.custom&&!p.hidden&&gradeOf(p)===S.tab),added=S.cat.products.filter(p=>p.custom&&!p.deleted&&p.shared&&gradeOf(p)===S.tab);
@@ -569,7 +570,7 @@ function card3(i){
 }
 function step3(){
   const gs=groups(true);
-  return `<h2>確認材料重量及準備器具</h2><p class="sub">每一堂課在同一個地方看重量和器具。數量可以直接改。想改每組做幾個，填「原本 → 改成」，材料會跟著換算。材料不夠按「新增材料」。器具分給技士和小老師準備，可以改數量、換邊、加減。同一班的單、雙數組放在一起。</p>${gs.length>1?gAll('3'):''}`
+  return `<h2>確認材料重量及準備器具</h2><p class="sub">每堂課的重量和器具都在這裡，數量可以直接改。</p><p class="sub help">想改每組做幾個，填「原本 → 改成」，材料會跟著換算。材料不夠按「新增材料」。器具分給技士和小老師準備，可以改數量、換邊、加減。同一班的單、雙數組放在一起。</p>${gs.length>1?gAll('3'):''}`
   +gs.map((g,n)=>{const seen=g.idx.filter(i=>S.seen.has(eKey(S.entries[i]))&&S.seen4.has(eKey(S.entries[i]))).length;return `<div class="gwrap">${gHead('3',g,n,`${g.idx.length} 堂課・已確認 ${seen}/${g.idx.length}・${fmt(g.idx.reduce((t,i)=>t+kgOf(S.entries[i]),0))} 公斤`,seen===g.idx.length?'done':'todo')}${gIsOpen('3',g,n)?`<div class="gbody">${seen<g.idx.length?`<div style="text-align:right;margin:0 0 6px"><button class="btn sm ghost" data-a="okGroup" data-g="${esc(g.key)}">這個班的全部都沒問題</button></div>`:''}${g.idx.map(card3).join('')}</div>`:''}</div>`;}).join('')
   +bar(`${sc().length} 堂課`,`<button class="btn" data-a="step" data-n="5">下一步：匯出</button>`);
 }
@@ -594,7 +595,7 @@ function card4(i){
 }
 function stepTools(){
   const gs=groups(true);
-  return `<h2>準備器具</h2><p class="sub">每堂課的器具，分給技士和小老師準備。先帶入模板的，可以改數量、換邊、加減，也能叫出以前的。</p>${gs.length>1?gAll('4'):''}`
+  return `<h2>準備器具</h2><p class="sub help">每堂課的器具，分給技士和小老師準備。先帶入模板的，可以改數量、換邊、加減，也能叫出以前的。</p>${gs.length>1?gAll('4'):''}`
   +gs.map((g,n)=>`<div class="gwrap">${gHead('4',g,n,`${g.idx.length} 堂課・已確認 ${g.idx.filter(i=>S.seen4.has(eKey(S.entries[i]))).length}/${g.idx.length}`,g.idx.every(i=>S.seen4.has(eKey(S.entries[i])))?'done':'todo')}${gIsOpen('4',g,n)?`<div class="gbody">${g.idx.some(i=>!S.seen4.has(eKey(S.entries[i])))?`<div style="text-align:right;margin:0 0 6px"><button class="btn sm ghost" data-a="okGroup4" data-g="${esc(g.key)}">這個班的全部都沒問題</button></div>`:''}${g.idx.map(card4).join('')}</div>`:''}</div>`).join('')
   +bar(`${sc().length} 堂課`,`<button class="btn" data-a="step" data-n="5">下一步：匯出</button>`);
 }
@@ -634,8 +635,8 @@ function editorHTML(){
   }else if(d.pid)left.push(d.confirmDel?'<button class="btn danger" data-a="edDelete">確定刪除</button>':'<button class="btn ghost" data-a="edDelete">刪除這張</button>');
   return `<div class="modal"><div class="mb">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h2 style="margin:0">${title}</h2><button class="btn sm ghost" data-a="edClose">取消</button></div>
-  ${tpl?`<p class="mut" style="margin:0 0 8px">改的是所有老師看到的預設材料單，之後排的課會用新的量。原本的資料不會被刪，隨時可以還原。${p&&p.modified?'<span class="tg">已修改過</span>':''}${p&&p.hidden?'<span class="tg gr">已隱藏</span>':''}</p>`:''}
-  ${d.forCell?`<p class="mut" style="margin:0 0 8px">預設材料單裡沒有的，自己做一張。做好會自動加進這一格，放在你的「我自創的」分頁，之後也可以重複用；排給哪位老師都可以。</p>`:''}
+  ${tpl?`<p class="mut help" style="margin:0 0 8px">改的是所有老師看到的預設材料單，之後排的課會用新的量。原本的資料不會被刪，隨時可以還原。${p&&p.modified?'<span class="tg">已修改過</span>':''}${p&&p.hidden?'<span class="tg gr">已隱藏</span>':''}</p>`:''}
+  ${d.forCell?`<p class="mut help" style="margin:0 0 8px">預設材料單裡沒有的，自己做一張。做好會自動加進這一格，放在你的「我自創的」分頁，之後也可以重複用；排給哪位老師都可以。</p>`:''}
   ${d.err?`<div class="err">${esc(d.err)}</div>`:''}
   <label class="lbl">名稱</label><input class="in" data-ed="title" value="${esc(d.title)}" placeholder="例如：手工餅乾" maxlength="40">
   <div class="g2"><div><label class="lbl">份量說明（選填）</label><input class="in" data-ed="serving" value="${esc(d.serving)}" placeholder="例如：20片/組" maxlength="20"></div><div><label class="lbl">預設組數</label><input class="in" type="number" min="1" max="200" data-ed="dsets" value="${esc(d.dsets)}"></div></div>
@@ -643,7 +644,7 @@ function editorHTML(){
   ${(tpl||d.shared)&&isAdmin()?`<label class="lbl" style="margin-top:12px">放在哪個分類</label><select class="in" data-ed="category"><option value="">${tpl?'原本的年級':'共用（不放進年級或分類）'}</option>${GRADES.map(g=>g+'年級').concat(S.cat.categories||[]).map(c=>`<option value="${esc(c)}" ${d.category===c?'selected':''}>${esc(catLabel(c))}</option>`).join('')}</select>`:''}
   <span class="lbl" style="margin-top:14px">材料</span>${rows}
   <div style="margin-top:8px"><button class="btn sm ghost" data-a="edAddRow">＋ 加一項材料</button></div>
-  <p class="mut" style="margin:8px 0 0">「每組數量」會乘組數；「固定總量」不跟組數變（例如油炸用 1 罐）；「文字」不加總（例如適量）。材料名稱盡量從提示裡選，技士的每週總量才會跟其他老師的加在一起。</p>
+  <p class="mut help" style="margin:8px 0 0">「每組數量」會乘組數；「固定總量」不跟組數變（例如油炸用 1 罐）；「文字」不加總（例如適量）。材料名稱盡量從提示裡選，技士的每週總量才會跟其他老師的加在一起。</p>
   <div style="margin-top:12px"><button class="btn sm ghost" data-a="edTools">${d.showTools?'收起器具':'＋ 應備器具'}</button></div>${tools}
   <div class="edact"><span style="display:flex;gap:8px;flex-wrap:wrap">${left.join('')}</span><button class="btn" data-a="edSave" ${S.busy?'disabled':''}>${S.busy?'儲存中…':'儲存'}</button></div>
   </div></div>`;
@@ -662,7 +663,7 @@ function catMgrHTML(){
   const cats=S.cat.categories||[];
   const renBox=`<span style="display:flex;gap:6px;flex:1;align-items:center;justify-content:flex-end"><input class="in" style="max-width:11em" data-k="renval" maxlength="10" value="${esc(S.ren?S.ren.val:'')}"><button class="btn sm" data-a="renYes">儲存</button><button class="btn sm ghost" data-a="renNo">取消</button></span>`;
   const editing=(kind,key)=>S.ren&&S.ren.kind===kind&&S.ren.key===key;
-  return `<div class="adm"><b>材料單分類</b><p class="mut" style="margin:4px 0 8px">一、二、三年級和你新增的分類，名稱都可以改，改的是顯示的名字，裡面的材料單不變，所有老師重新整理就看到新名稱。除了年級，也可以自己加分類（例如：技藝競賽）。</p>
+  return `<div class="adm"><b>材料單分類</b><p class="mut help" style="margin:4px 0 8px">一、二、三年級和你新增的分類，名稱都可以改，改的是顯示的名字，裡面的材料單不變，所有老師重新整理就看到新名稱。除了年級，也可以自己加分類（例如：技藝競賽）。</p>
   ${GRADES.map(g=>`<div class="arow"><span>${esc(gname(g))}<small>${gname(g)===g+'年級'?'預設名稱':'原本叫「'+g+'年級」'}</small></span>${editing('grade',g)?renBox:`<button class="btn sm ghost" data-a="renStart" data-kind="grade" data-key="${g}">改名</button>`}</div>`).join('')}
   ${cats.map(n=>{const c=S.cat.products.filter(p=>p.category===n).length;return `<div class="arow"><span>${esc(n)}<small>${c} 張材料單</small></span>${editing('cat',n)?renBox:(S.catDel===n?`<span><button class="btn danger sm" data-a="catDelYes">確定刪除</button> <button class="btn ghost sm" data-a="catDelNo">取消</button></span>`:`<span><button class="btn sm ghost" data-a="renStart" data-kind="cat" data-key="${esc(n)}">改名</button> <button class="btn sm ghost" data-a="catDelAsk" data-n="${esc(n)}">刪除</button></span>`)}</div>`;}).join('')}
   ${S.catAdd!==null?`<div class="rgrow" style="margin-top:8px"><input class="in" data-k="catname" maxlength="10" placeholder="分類名稱，例如：技藝競賽" value="${esc(S.catAdd)}"><button class="btn sm" data-a="catAddYes">新增</button><button class="btn sm ghost" data-a="catAddNo">取消</button></div>`:'<button class="btn" style="margin-top:8px" data-a="catAdd">＋ 新增分類</button>'}</div>`;
@@ -671,13 +672,13 @@ function usersHTML(){
   const u=S.um,me=S.user,roles=me.role==='技士'?['老師','技士']:['老師','技士','科主任','管理者'];
   if(S.rsBk===undefined&&!S.rsLoad&&realStaff()){S.rsLoad=true;run('apiResetBackups').then(l=>{S.rsBk=l;S.rsLoad=false;if(S.view==='admin')render();}).catch(()=>{S.rsBk=null;S.rsLoad=false;});}
   if(!u.list&&!u.busy&&!u.err){u.busy=true;run('apiUsersList').then(l=>{u.list=l;u.busy=false;if(S.view==='admin')render();}).catch(e=>{u.busy=false;u.err=e.message;if(S.view==='admin')render();});}
-  const head='<b>使用者（誰可以登入）</b><p class="mut" style="margin:4px 0 8px">沒有列在這裡的信箱不能登入。新增後，對方用這個信箱的 Google 帳號登入就能用。'+(me.role==='技士'?'技士可以新增、修改老師和技士；科主任和管理者要由科主任或管理者來設定。':'')+'</p>';
+  const head='<b>使用者（誰可以登入）</b><p class="mut help" style="margin:4px 0 8px">沒有列在這裡的信箱不能登入。新增後，對方用這個信箱的 Google 帳號登入就能用。'+(me.role==='技士'?'技士可以新增、修改老師和技士；科主任和管理者要由科主任或管理者來設定。':'')+'</p>';
   if(u.err&&!u.list)return `<div class="adm">${head}<p class="mut">讀不到名單：${esc(u.err)}</p><button class="btn ghost sm" data-a="umReload">重試</button></div>`;
   if(!u.list)return `<div class="adm">${head}<p class="mut">載入中…</p></div>`;
   const grantable=r=>roles.includes(r);
   const rows=u.list.map(x=>`<div class="arow"><span>${esc(x.name)}${x.email===me.email?' <span class="tg">你</span>':''}<small>${esc(x.email)}</small></span>${u.del===x.email?`<span><button class="btn danger sm" data-a="umDelYes">確定刪除</button> <button class="btn ghost sm" data-a="umDelNo">取消</button></span>`:`<span><span class="tg gr">${esc(x.role)}</span> ${grantable(x.role)?`<button class="btn sm ghost" data-a="umEdit" data-e="${esc(x.email)}">修改</button>${x.email===me.email?'':` <button class="btn sm ghost" data-a="umDelAsk" data-e="${esc(x.email)}">刪除</button>`}`:''}</span>`}</div>`).join('');
   const form=u.ed?`<div class="rgrow" style="margin-top:10px;flex-wrap:wrap;gap:6px"><input class="in" style="flex:1 1 7em;min-width:7em" data-k="umname" maxlength="20" placeholder="姓名" value="${esc(u.ed.name)}"><input class="in" style="flex:2 1 12em;min-width:12em" data-k="umemail" type="email" inputmode="email" placeholder="信箱，例如 20684@ylvs.tw" value="${esc(u.ed.email)}"><select class="in" style="flex:0 0 auto;width:auto" data-k="umrole" aria-label="角色">${roles.map(r=>`<option${u.ed.role===r?' selected':''}>${r}</option>`).join('')}</select><button class="btn sm" data-a="umSave">${u.ed.old?'儲存':'新增'}</button><button class="btn sm ghost" data-a="umCancel">取消</button></div>`:'';
-  const bulk=u.bulk!==null?`<div style="margin-top:10px"><p class="mut" style="margin:0 0 4px">一行一位：姓名、信箱、角色（可以不寫，不寫就是老師）。可以直接從 Excel 複製貼上。</p><textarea class="in" style="width:100%;min-height:8em" data-k="umbulk" placeholder="王小明 20690@ylvs.tw&#10;李大華 20688@ylvs.tw 老師&#10;陳技士 yi721@ylvs.tw 技士">${esc(u.bulk)}</textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button class="btn sm ghost" data-a="umBulkNo">取消</button><button class="btn sm" data-a="umBulkYes">加入名單</button></div></div>`:'';
+  const bulk=u.bulk!==null?`<div style="margin-top:10px"><p class="mut help" style="margin:0 0 4px">一行一位：姓名、信箱、角色（可以不寫，不寫就是老師）。可以直接從 Excel 複製貼上。</p><textarea class="in" style="width:100%;min-height:8em" data-k="umbulk" placeholder="王小明 20690@ylvs.tw&#10;李大華 20688@ylvs.tw 老師&#10;陳技士 yi721@ylvs.tw 技士">${esc(u.bulk)}</textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button class="btn sm ghost" data-a="umBulkNo">取消</button><button class="btn sm" data-a="umBulkYes">加入名單</button></div></div>`:'';
   return `<div class="adm">${head}${rows||'<p class="mut">名單是空的。</p>'}${form}${bulk}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" data-a="umNew">＋ 新增使用者</button><button class="btn ghost" data-a="umBulk">一次貼上很多位</button></div></div>`;
 }
 function resetHTML(){
@@ -698,7 +699,7 @@ function adminHTML(){
   let list;
   if(isCat){
     const l=S.cat.products.filter(p=>p.category===tab.slice(2)&&!p.deleted);
-    list=l.length?l.map(arow).join(''):'<p class="mut" style="margin:6px 0">這個分類裡還沒有材料單。按下面的「＋ 新增產品」，或到別的材料單的「修改」選這個分類。</p>';
+    list=l.length?l.map(arow).join(''):'<p class="mut help" style="margin:6px 0">這個分類裡還沒有材料單。按下面的「＋ 新增產品」，或到別的材料單的「修改」選這個分類。</p>';
   }else{
     const ps=S.cat.products.filter(p=>!p.custom&&gradeOf(p)===tab),added=S.cat.products.filter(p=>p.custom&&!p.deleted&&p.shared&&gradeOf(p)===tab);
     const sec=h=>{const l=ps.filter(p=>p.sem[1]===h);return l.length?`<h3 class="hh">${h}學期${tab==='一'&&h==='下'?'（丙檢模擬考）':''}</h3>${l.map(arow).join('')}`:'';};
@@ -714,13 +715,13 @@ function adminHTML(){
   ${catMgrHTML()}
   <div class="adm"><b>新增材料單給大家選</b><p class="mut" style="margin:4px 0 8px">建好的共用材料單，所有老師都會在「共用」分頁看到。</p><button class="btn" data-a="edNew" data-sh="1">＋ 新增共用材料單</button></div>
   <div class="adm"><b>共用材料單（${shared.length}）</b>${shared.length?shared.map(p=>`<div class="arow"><span>${esc(p.title)}<small>${esc(p.serving)}${p.ownerName?(p.serving?'・':'')+'建立：'+esc(p.ownerName):''}</small></span><button class="btn sm ghost" data-a="edEdit" data-p="${esc(p.pid)}">修改</button></div>`).join(''):'<p class="mut" style="margin:6px 0 0">還沒有。</p>'}</div>
-  <div class="adm"><b>預設材料單</b><p class="mut" style="margin:4px 0 8px">改這裡，所有老師選到的就是新的。原本的資料會保留，可以還原。新增分類後，上面也會出現那個分類的分頁。</p>
+  <div class="adm"><b>預設材料單</b><p class="mut help" style="margin:4px 0 8px">改這裡，所有老師選到的就是新的。原本的資料會保留，可以還原。新增分類後，上面也會出現那個分類的分頁。</p>
     <div class="tabs" style="flex-wrap:wrap">${GRADES.map(g=>`<button class="gt ${S.atab===g?'on':''}" data-a="atab" data-g="${g}">${esc(gname(g))}</button>`).join('')}${cats.map(n=>`<button class="gt ${S.atab==='c:'+n?'on':''}" data-a="atab" data-g="${esc('c:'+n)}">${esc(n)}</button>`).join('')}</div>${list}
     <button class="btn" style="margin-top:10px" data-a="edNew" data-sh="1" data-cat="${esc(place)}">＋ 新增產品到「${esc(placeLabel)}」</button></div>
   ${tcHTML()}
   ${usersHTML()}
   ${resetHTML()}
-  <div class="adm"><b>老師開錯的課</b><p class="mut" style="margin:4px 0 0">到「每週材料總量」的「逐張材料單」裡可以刪掉。日間部、夜間部有哪些班級和課程，在「送單狀況」分頁裡調整。</p></div>`;
+  <div class="adm"><b>老師開錯的課</b><p class="mut help" style="margin:4px 0 0">到「每週材料總量」的「逐張材料單」裡可以刪掉。日間部、夜間部有哪些班級和課程，在「送單狀況」分頁裡調整。</p></div>`;
 }
 
 
@@ -745,7 +746,7 @@ function tcHTML(){
       ${open?`<div class="mut" style="font-size:13px;line-height:1.6">${rowsOf(x)||'（沒有材料）'}${x.tools?`；器具 ${x.tools} 項`:''}</div>`:''}
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><select class="in" style="max-width:240px" data-k="tcPick" data-p="${esc(x.pid)}">${opts(pick)}</select>${x.shared&&x.category?`<button class="btn sm" data-a="tcAdopt" data-p="${esc(x.pid)}" data-v="1">改放到這個分類</button><button class="btn sm ghost" data-a="tcAdopt" data-p="${esc(x.pid)}" data-v="0">移出預設</button>`:`<button class="btn sm" data-a="tcAdopt" data-p="${esc(x.pid)}" data-v="1">加進預設材料單</button>${x.shared?`<button class="btn sm ghost" data-a="tcAdopt" data-p="${esc(x.pid)}" data-v="0">取消共用</button>`:''}`}</div></div>`;}).join('');
   }
-  return `<div class="adm"><b>各老師自己新建的材料單${S.tc?`（${S.tc.list.length}）`:''}</b><p class="mut" style="margin:4px 0 8px">老師自己建的材料單都在這裡。選一個分類按「加進預設材料單」，所有老師就都選得到；也可以移出。</p>${b}</div>`;
+  return `<div class="adm"><b>各老師自己新建的材料單${S.tc?`（${S.tc.list.length}）`:''}</b><p class="mut help" style="margin:4px 0 8px">老師自己建的材料單都在這裡。選一個分類按「加進預設材料單」，所有老師就都選得到；也可以移出。</p>${b}</div>`;
 }
 /* ---------- 技士、科主任、管理者：看任何日期範圍的總量 ---------- */
 function lessonHTML(l,i){
@@ -919,7 +920,7 @@ function techHTML(){
   if(fOn)h+=`<div class="spill warn" style="flex-wrap:wrap"><span style="flex:1;min-width:10em">${f.id?'只看這一堂課':'只看：'+[f.course,f.cls,f.q?'「'+f.q+'」':''].filter(Boolean).join('・')}，統計和匯出也只算這些。</span><button class="btn ghost sm" data-a="tfClear">看全部</button></div>`;
   if(!t.classes.length)return h+`<div class="card"><div class="cb" style="padding-top:12px">${fOn?'這樣篩選沒有課。':`這段日期${S.tTeacher?'這位老師':''}沒有排課。`}</div></div>`;
   if(S.tMode==='sheets'){
-    h+=`<p class="sub">每一堂課一張，跟老師交出來的材料申請單一樣（A4）。點開看材料，老師開錯的課可以在裡面刪掉。</p>${t.lessons.map(lessonHTML).join('')}`;
+    h+=`<p class="sub help">每一堂課一張，跟老師交出來的材料申請單一樣（A4）。點開看材料，老師開錯的課可以在裡面刪掉。</p>${t.lessons.map(lessonHTML).join('')}`;
     return h+bar(`${t.lessons.length} 堂課`,`<button class="btn ghost" data-a="exportTerm" ${S.busy?'disabled':''} title="整個學期、所有老師的進度表加材料單">${S.busyA==='exportTerm'?'處理中…':'匯出整個學期（全部老師）'}</button> <button class="btn ghost" data-a="quoteOpen" ${S.busy?'disabled':''}>匯出估價單</button> <button class="btn" data-a="exportSheets" ${S.busy?'disabled':''}>${S.busyA==='exportSheets'?'處理中…':'匯出材料單'}</button>`);
   }
   h+=`<div>${t.classes.map(c=>`<span class="chip" ${c.id?`role="button" tabindex="0" data-a="tOne" data-id="${esc(c.id)}" title="只看這一堂" style="cursor:pointer"`:''}>${md0(c.date)}（${c.wd}）${esc(c.title)} <small>${esc(c.teacher)}・${esc(c.dept)}・${esc(c.course)}・${esc(c.cls)}・${fmt(c.sets)}組</small>${c.changed?` <span class="tg">已修改 ${esc(fmtT(c.updated))}</span>`:''}</span>`).join('')}</div>`;
@@ -1223,6 +1224,7 @@ document.addEventListener('click',async ev=>{
     S.busy='儲存中…';render();
     try{const r=await commitSched();if(!r.conflicts)S.info=`已儲存（${r.saved} 格）。排給老師的材料單，現在才會出現在他們的「確認重量」。`;}catch(er){S.err=er.message;}
     S.busy='';return render();}
+  if(a==='helpToggle'){try{localStorage.setItem('prep_help',HELP()?'0':'1');}catch(e){}return render();}
   if(a==='scUndo')return scUndo();
   if(a==='scRedo')return scRedo();
   if(a==='entRedo')return entRedo();
@@ -2119,7 +2121,7 @@ function histSchedModal(){
   let body='';
   if(V){
     const sw=V.weeks,tw=tWeeks(t),wl=w=>w.vac?`假 ${w.label}`:`第 ${w.n} 週　${w.label}`;
-    body=`<p class="mut" style="margin:6px 0">點一格＝複製這一格；點週次旁的「⧉整週」＝複製這一週（全部班級）。複製之後，回到本學期的進度表，點要貼的地方（不一定同一週）。</p>${gridHTML(V.table,V)}
+    body=`<p class="mut help" style="margin:6px 0">點一格＝複製這一格；點週次旁的「⧉整週」＝複製這一週（全部班級）。複製之後，回到本學期的進度表，點要貼的地方（不一定同一週）。</p>${gridHTML(V.table,V)}
     <div class="card" style="margin:10px 0 0"><div class="cb" style="padding-top:10px"><b>整段複製</b><span class="mut" style="display:block;font-size:13px">從以前的第 <b>${H.a+1}</b> 到 <b>${H.b+1}</b> 週（${esc(sw[H.a]?wl(sw[H.a]):'')} ～ ${esc(sw[H.b]?wl(sw[H.b]):'')}），貼到本學期的哪一週開始？</span>
       <div class="rgrow" style="margin-top:6px"><label>來源從 <select class="in" data-k="hFrom">${sw.map((w,i)=>`<option value="${i}" ${i===H.a?'selected':''}>${esc(wl(w))}</option>`).join('')}</select></label><label>到 <select class="in" data-k="hTo">${sw.map((w,i)=>`<option value="${i}" ${i===H.b?'selected':''}>${esc(wl(w))}</option>`).join('')}</select></label></div>
       <div class="rgrow"><label>貼到本學期 <select class="in" data-k="hAt">${tw.map((w,i)=>`<option value="${i}" ${i===H.c?'selected':''}>${esc(wl(w))}</option>`).join('')}</select> 開始</label></div>
@@ -2185,7 +2187,7 @@ function gridHTML(t,H){
     });
   });
   const many=!H&&t.classes.length*gN>4,ncol=t.classes.length*gN;
-  return `<div class="sgw"><table class="sgrid ${S.sc.clip&&S.sc.clip.tid===t.id?'pm':''} ${devEff()==='pc'&&matchMedia('(pointer:coarse)').matches?'bxm':''}" ${many?`style="width:${Math.round(62+(perDay?74:0)+ncol*(gN>1?72:92))}px;max-width:none"`:''}><colgroup><col style="width:3.9em">${perDay?'<col style="width:4.6em">':''}${many?Array(ncol).fill(`<col style="width:${gN>1?72:92}px">`).join(''):''}</colgroup><thead><tr><th rowspan="${gN>1?2:1}">週</th>${perDay?`<th rowspan="${gN>1?2:1}">日</th>`:''}${t.classes.map(c=>{const ws=(H?H.weeks:tWeeks(t)),nd=perDay?clDays(c).length:1;let tot=0,used=0;ws.forEach(w=>{if(!w.vac)tot+=nd;for(let x=0;x<=7;x++){const cl=cellAt(w.n,c.cls,x);if(!cl)continue;if(cl.kind!=='note')used++;else if(!w.vac)tot--;}});return `<th colspan="${gN}">${esc(c.cls)}<span style="font-weight:500;font-size:13px">（可排 ${tot} 次，已扣掉不實習的${H?'':`；已排 ${used}，剩 ${Math.max(0,tot-used)}`}）</span><small>${daysText(clDays(c),true)}</small></th>`}).join('')}</tr>${gN>1?`<tr>${t.classes.map(()=>gl.map(l=>`<th class="g">${esc(l)}</th>`).join('')).join('')}</tr>`:''}</thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="sgw"><table class="sgrid ${S.sc.clip&&S.sc.clip.tid===t.id?'pm':''} ${devEff()==='pc'&&matchMedia('(pointer:coarse)').matches?'bxm':''}" ${many?`style="width:${Math.round(62+(perDay?74:0)+ncol*(gN>1?72:92))}px;max-width:none"`:''}><colgroup><col style="width:3.9em">${perDay?'<col style="width:4.6em">':''}${many?Array(ncol).fill(`<col style="width:${gN>1?72:92}px">`).join(''):''}</colgroup><thead><tr><th rowspan="${gN>1?2:1}">週</th>${perDay?`<th rowspan="${gN>1?2:1}">日</th>`:''}${t.classes.map(c=>{const ws=(H?H.weeks:tWeeks(t)),nd=perDay?clDays(c).length:1;let tot=0,used=0;ws.forEach(w=>{if(!w.vac)tot+=nd;for(let x=0;x<=7;x++){const cl=cellAt(w.n,c.cls,x);if(!cl)continue;if(cl.kind!=='note')used++;else if(!w.vac)tot--;}});return `<th colspan="${gN}">${esc(c.cls)}<span style="font-weight:500;font-size:13px">（可排 ${tot}${H?'':`・已排 ${used}・剩 ${Math.max(0,tot-used)}`}）</span><small>${daysText(clDays(c),true)}</small></th>`}).join('')}</tr>${gN>1?`<tr>${t.classes.map(()=>gl.map(l=>`<th class="g">${esc(l)}</th>`).join('')).join('')}</tr>`:''}</thead><tbody>${rows}</tbody></table></div>`;
 }
 function schedHTML(){
   const d=S.sc.data;
@@ -2207,12 +2209,12 @@ function schedHTML(){
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 8px"><span class="mut" style="font-size:13px">${t.classes.map(c=>`${esc(c.cls)}：${daysText(clDays(c))}`).join('　')}${t.groups.length?`　分組：${esc(t.groups.join('、'))}`:''}</span>${d.canConfig?(S.sc.delAsk===t.id?`<span><button class="btn sm danger" data-a="scDelYes">確定刪除這張</button> <button class="btn sm ghost" data-a="scDelNo">取消</button></span>`:`<span><button class="btn sm ghost" data-a="scEditTable">修改上課日、分組、授課老師</button> <button class="btn sm ghost" data-a="scDelAsk">刪除</button></span>`):(t.classes.length===1?`<span><button class="btn sm ghost" data-a="scEditTable">修改上課日</button></span>`:'')}</div>
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px"><span class="mut" style="font-size:13px">${isAth(t)?(t.ext?`訓練日期：${fullDate(t.ext.from)} ～ ${fullDate(t.ext.to)}（不受學期影響）`:'訓練日期：還沒選，現在是照學期的週。選手的訓練日期可以自己訂，不受學期影響。'):(t.ext?`寒暑假加課：${fullDate(t.ext.from)} ～ ${fullDate(t.ext.to)}`:'寒暑假也要上課？')}</span><span><button class="btn sm ghost" data-a="hOpen">叫出以前的進度表</button> <button class="btn sm${isAth(t)&&!t.ext?'':' ghost'}" data-a="scExtra">${isAth(t)?'📅 選訓練日期範圍':t.ext?'修改寒暑假的週':'＋ 加寒暑假的週'}</button></span></div>
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px"><span class="mut" style="font-size:13px">${(t.teachers&&t.teachers.length)?`授課老師：${t.teachers.map(uName).map(esc).join('、')}`:(d.canConfig?'還沒指定授課老師：老師都看不到這張，請按「修改」指定授課老師，老師才能編輯。':'')}</span><span><button class="btn sm ghost" data-a="scRefresh">重新整理</button> <button class="btn sm" data-a="pOpen">匯出列印進度表</button></span></div>
-  <p class="sub" style="margin:0 0 6px">點格子來排。<span class="mut">（${devEff()==='phone'?'長按格子再拖曳':'按住左鍵在格子上拖曳'}，可以框起一塊，一起複製、移動或互換；點空白處取消。）${devEff()==='pc'?' <span class="mut">快捷鍵：Ctrl+Z 復原、Ctrl+Y 取消復原、Ctrl+S 儲存；框起來後 Delete 刪除、Ctrl+C 複製、滑鼠移到目標格按 Ctrl+V 貼上、Esc 取消。</span>':''}</span><span class="tg" style="background:#FFF6D0">黃色或橘框</span>是你開單的，同一班有兩位以上老師時每位老師一種底色，灰色是放假、考前複習等不排實習的。</p>`;
+  <p class="sub" style="margin:0 0 6px">點格子來排。<span class="help"><span class="mut">（${devEff()==='phone'?'長按格子再拖曳':'按住左鍵在格子上拖曳'}框起一塊，可複製、移動或互換；點空白處取消。${devEff()==='pc'?' 快捷鍵：Ctrl+Z 復原、Ctrl+Y 取消復原、Ctrl+S 儲存；框起來後 Delete 刪除、Ctrl+C 複製、Ctrl+V 貼上、Esc 取消。':''}）</span> <span class="tg" style="background:#FFF6D0">黃色或橘框</span>是你開單的，同一班有兩位以上老師時每位老師一種底色，灰色是放假、考前複習等不排實習的。</span></p>`;
   const tw=tWeeks(t),hasVac=tw.some(w=>w.vac)&&!isAth(t),wf=isAth(t)?'all':(S.sc.wf||'all');
   const filt=hasVac?`<div class="seg" role="group" aria-label="看哪些週" style="margin:0 0 8px">${[['all','全部'],['sem','只看學期'],['vac','只看寒暑假']].map(([v,n])=>`<button data-a="scWf" data-v="${v}" class="${wf===v?'on':''}">${n}</button>`).join('')}</div>`:'';
   if(!tw.length)return h+`<div class="card"><div class="cb" style="padding-top:12px"><b>這張進度表還沒有週</b><p class="mut" style="margin:6px 0 0">${isAth(t)?'技藝競賽選手的訓練日期不受學期影響，請按上面的「選訓練日期範圍」，選第一週到最後一週的日期就可以了。':''}${isAth(t)||d.weeks.length?'':'這學期的開學日和結業式還沒設定。'}只想開寒暑假的單，按上面的「＋ 加寒暑假的週」，選寒暑假要上課的那一段日期就可以了，不用設定學期日期。</p></div></div>`;
   const clip=S.sc.clip&&S.sc.clip.tid===t.id?S.sc.clip:null;
-  const cb=clip?`<div class="spill warn" style="flex-wrap:wrap;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:min(92vw,720px);z-index:60;box-shadow:0 4px 18px rgba(0,0,0,.28)"><span style="flex:1;min-width:10em">已複製「${esc(clip.desc)}」。${clip.kind==='week'?'點要貼上的那一週（左邊的週次，或那一週的任何一格），可以連續貼好幾週。':'點要貼上的格子，可以連續貼好幾格。'}</span><button class="btn ghost sm" data-a="scClipEnd">結束複製</button></div>`:`<p class="mut" style="margin:0 0 6px;font-size:12.5px">複製格子：點格子右上角的「⧉」再點要貼的格子；電腦上也可以直接把格子拖到別的格子。</p>`;
+  const cb=clip?`<div class="spill warn" style="flex-wrap:wrap;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:min(92vw,720px);z-index:60;box-shadow:0 4px 18px rgba(0,0,0,.28)"><span style="flex:1;min-width:10em">已複製「${esc(clip.desc)}」。${clip.kind==='week'?'點要貼上的那一週（左邊的週次，或那一週的任何一格），可以連續貼好幾週。':'點要貼上的格子，可以連續貼好幾格。'}</span><button class="btn ghost sm" data-a="scClipEnd">結束複製</button></div>`:`<p class="mut help" style="margin:0 0 6px;font-size:12.5px">複製格子：點格子右上角的「⧉」再點要貼的格子；電腦上也可以直接把格子拖到別的格子。</p>`;
   const bxn=S.sc.box&&S.sc.box.tid===t.id?S.sc.box.rows.length*S.sc.box.cols.length:0,bcl=S.sc.boxClip&&S.sc.boxClip.tid===t.id?S.sc.boxClip:null;
   const bb=bxn&&!locked()?`<div class="spill warn" style="flex-wrap:wrap;position:fixed;bottom:${cb?72:14}px;left:50%;transform:translateX(-50%);width:min(92vw,720px);z-index:59;box-shadow:0 4px 18px rgba(0,0,0,.28)"><span style="flex:1;min-width:10em">${bcl?`已複製框起來的 <b>${bxn}</b> 格（${S.sc.box.rows.length} 列 × ${S.sc.box.cols.length} 欄）。<b>點要貼過去的格子</b>（那一格會是左上角）。`:`已框起 <b>${bxn}</b> 格（${S.sc.box.rows.length} 列 × ${S.sc.box.cols.length} 欄）。<b>點一下框框＝問要不要刪除</b>；<b>按框內右上角「⧉」＝複製</b>；<b>按住框框拖到別處＝移動或互換</b>。`}</span><button class="btn ghost sm" data-a="bxEnd">${bcl?'結束複製':'取消框選'}</button></div>`:'';
   return h+filt+cb+bb+(isAth(t)?athGridHTML(t):gridHTML(t))+`<p class="mut" style="font-size:12.5px;margin:8px 0 0">排好之後可以先按「匯出列印進度表」拿去跟老師們討論，不用送給技士。</p>`;
@@ -2257,7 +2259,7 @@ function resHTML(g){
 }
 function extraModal(){
   const e=S.sc.extraEd,t=schedTable(e.id);
-  return `<div class="modal"><div class="mb">${isAth(t)?`<h2 style="margin:0 0 4px">上課日期</h2><p class="mut" style="margin:0 0 8px">技藝競賽選手的上課日期由授課老師訂，不用照學期。選第一週到最後一週的日期，只會列出這一段的週；之後隨時可以再加週。已經排了課的週，不能縮掉。</p>`:`<h2 style="margin:0 0 4px">寒暑假的週</h2><p class="mut" style="margin:0 0 8px">${esc(t.dept)}・${esc(t.course)}。寒暑假也要上課（例如技藝競賽選手）的話，選那一段日期，那幾週會接在學期後面（或前面）出現在進度表，用日期表示，不影響學期的週次。</p>`}
+  return `<div class="modal"><div class="mb">${isAth(t)?`<h2 style="margin:0 0 4px">上課日期</h2><p class="mut help" style="margin:0 0 8px">技藝競賽選手的上課日期由授課老師訂，不用照學期。選第一週到最後一週的日期，只會列出這一段的週；之後隨時可以再加週。已經排了課的週，不能縮掉。</p>`:`<h2 style="margin:0 0 4px">寒暑假的週</h2><p class="mut" style="margin:0 0 8px">${esc(t.dept)}・${esc(t.course)}。寒暑假也要上課（例如技藝競賽選手）的話，選那一段日期，那幾週會接在學期後面（或前面）出現在進度表，用日期表示，不影響學期的週次。</p>`}
     <div class="rgrow"><label>從 <input class="in" type="date" data-k="scXFrom" value="${esc(e.from)}"></label><label>到 <input class="in" type="date" data-k="scXTo" value="${esc(e.to)}"></label></div>
     ${isAth(t)?'':`<p class="mut" style="margin:6px 0 0">例如寒假：學期結束後的第一個週一，到開學前的週五。已經排了課的週，不能縮掉。</p>`}
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px">${t.ext?'<button class="btn ghost" data-a="scExtraClear">不要寒暑假的週了</button>':''}<button class="btn ghost" data-a="scExtraNo">取消</button><button class="btn" data-a="scExtraSave">儲存</button></div></div></div>`;
@@ -2270,7 +2272,7 @@ function conflictModal(){
 }
 function printModal(){
   const p=S.sc.print,t=schedTable(S.sc.tab),pc=pendCount();
-  return `<div class="modal"><div class="mb"><h2 style="margin:0 0 6px">匯出列印教學進度表</h2><p class="mut" style="margin:0 0 8px">拿去跟老師們討論用。<b>不會送給技士</b>，也不會產生材料單。A4，一張進度表一頁。${pc&&!p.blank?`<b>包含你還沒儲存的 ${pc} 格修改。</b>`:''}</p>
+  return `<div class="modal"><div class="mb"><h2 style="margin:0 0 6px">匯出列印教學進度表</h2><p class="mut help" style="margin:0 0 8px">拿去跟老師們討論用。<b>不會送給技士</b>，也不會產生材料單。A4，一張進度表一頁。${pc&&!p.blank?`<b>包含你還沒儲存的 ${pc} 格修改。</b>`:''}</p>
     <b style="display:block;margin-top:4px">要印什麼</b>
     <label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="radio" name="pcontent" data-k="pContent" value="cur" ${!p.blank?'checked':''}> <span>目前的進度表（有排好的內容）</span></label>
     <label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="radio" name="pcontent" data-k="pContent" value="blank" ${p.blank?'checked':''}> <span>空白格式（週次、日期、班級、分組都在，格子是空的，可以手寫）</span></label>
@@ -2335,7 +2337,7 @@ function scTableModal(){
   const e=S.sc.tableEd,t=schedTable(e.id),one=e.classes.length===1;
   return `<div class="modal"><div class="mb"><h2 style="margin:0 0 4px">${S.sc.data.canConfig?'修改上課日、分組、授課老師':'修改每週上課日'}</h2><p class="mut" style="margin:0 0 8px">${esc(t.dept)}・${esc(t.course)}</p>
     ${e.classes.map(c=>`<div class="prow"><b>${esc(c.cls)}</b> <span class="mut">每週上課日：${esc(daysText(c.days))}</span><div class="ccs" style="margin-top:4px">${[1,2,3,4,5].map(n=>`<button class="cc ${c.days.includes(n)?'on':''}" data-a="scTDay" data-cl="${esc(c.cls)}" data-n="${n}">週${WDN[n]}</button>`).join('')}${one?`<button class="cc ${c.days.length===5?'on':''}" data-a="scTDay" data-cl="${esc(c.cls)}" data-n="all">每天</button>`:''}</div>${one?`<div class="rgrow" style="margin-top:6px"><label>從 <select class="in" data-k="scTFrom">${[1,2,3,4,5].map(n=>`<option value="${n}" ${Math.min(...c.days)===n?'selected':''}>週${WDN[n]}</option>`).join('')}</select></label><label>到 <select class="in" data-k="scTTo">${[1,2,3,4,5].map(n=>`<option value="${n}" ${Math.max(...c.days)===n?'selected':''}>週${WDN[n]}</option>`).join('')}</select></label></div>`:''}</div>`).join('')}
-    ${one?'<p class="mut" style="margin:4px 0 0">只有這一個班的話，可以選好幾天，或用「從…到…」選週幾到週幾（不一定要週一到週五）。某一週想額外加一天，到進度表按那一週的「＋日」。</p>':''}
+    ${one?'<p class="mut help" style="margin:4px 0 0">只有這一個班的話，可以選好幾天，或用「從…到…」選週幾到週幾（不一定要週一到週五）。某一週想額外加一天，到進度表按那一週的「＋日」。</p>':''}
     ${!S.sc.data.canConfig?'':t.dept==='夜間部'?'<p class="mut" style="margin:8px 0 0">夜間部的實習課只有一位老師，不分組。</p>':`<label class="lbl" style="margin-top:8px">分組上課？（填組別，用「、」隔開，例如：單數組、雙數組。不分組就留空）</label><input class="in" style="width:100%" data-k="sctgroups" maxlength="20" value="${esc(e.groups)}">`}
     ${e.err?`<div class="err" style="margin-top:10px">${esc(e.err)}</div>`:''}
     <p class="mut" style="margin:8px 0 0">改了上課日，排給老師的課日期會一起改。</p>
@@ -2358,7 +2360,7 @@ function toolsSummary(tools){
 }
 function tsModal(){
   const u=S.ts;
-  return `<div class="modal"><div class="mb"><h2 style="margin:0 0 4px">要讓哪些老師被隨機排進課程？</h2><p class="mut" style="margin:0 0 8px">打勾的老師，會被隨機指派到每一門課的進度表（每門課 1～2 位）。同時會產生這學期和上學期的模擬材料單。</p>
+  return `<div class="modal"><div class="mb"><h2 style="margin:0 0 4px">要讓哪些老師被隨機排進課程？</h2><p class="mut help" style="margin:0 0 8px">打勾的老師，會被隨機指派到每一門課的進度表（每門課 1～2 位）。同時會產生這學期和上學期的模擬材料單。</p>
     <div style="display:flex;gap:8px;margin:0 0 8px"><button class="btn sm ghost" data-a="tsAll">全選</button><button class="btn sm ghost" data-a="tsNone">全不選</button></div>
     <div style="max-height:50vh;overflow:auto">${u.list.length?u.list.map(x=>{const on=u.sel.has(x.email);return `<button class="okbox ${on?'on':''}" style="margin:4px 0" data-a="tsTog" data-em="${esc(x.email)}"><b>${on?'☑':'☐'}</b> ${esc(x.name)}${x.me?'（你自己）':''}　<small class="mut">${esc(x.email)}</small></button>`;}).join(''):'<p>使用者名單裡沒有老師。</p>'}</div>
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px"><button class="btn ghost" data-a="tsNo">取消</button><button class="btn" data-a="tsGo" ${u.sel.size?'':'disabled'}>產生（${u.sel.size} 位老師）</button></div></div></div>`;
@@ -2450,13 +2452,13 @@ function ssHTML(){
   const pendRq=rq.filter(x=>x.state!=='done').length;
   const skipped=(d.required||[]).filter(x=>x.skip);
   return `<div class="card"><div class="cb" style="padding-top:12px"><b style="font-size:17px">教學進度表管理</b><small class="mut" style="display:block">${rq.length} 門課要排進度表${pendRq?`・<span style="color:var(--err)">${pendRq} 門還沒完成</span>`:'・全部完成 ✓'}　｜　已排 ${all.length} 堂，已送 ${nSent}${un.length?`・<span style="color:var(--err)">還沒送 ${un.length}</span>`:''}</small>
-    <div style="margin:8px 0"><button class="btn" data-a="rqNew">＋ 新增課程</button> <button class="btn" data-a="rqNewJr">＋ 新增國中技藝班（選國中）</button></div><p class="mut" style="margin:8px 0 6px">每一門要排進度表的課，授課老師有沒有送單。點一列可以看那張進度表；課程、班級、授課老師也在這裡設定，設定一次，以後每學期都照這份清單。</p>${depts||'<p class="mut">還沒設定哪些課要排進度表。</p>'}
+    <div style="margin:8px 0"><button class="btn" data-a="rqNew">＋ 新增課程</button> <button class="btn" data-a="rqNewJr">＋ 新增國中技藝班（選國中）</button></div><p class="mut help" style="margin:8px 0 6px">每一門要排進度表的課，授課老師有沒有送單。點一列可以看那張進度表；課程、班級、授課老師也在這裡設定，設定一次，以後每學期都照這份清單。</p>${depts||'<p class="mut">還沒設定哪些課要排進度表。</p>'}
     ${skipped.length?`<div class="ssd">這學期不開</div>${skipped.map(x=>`<div class="ssact" style="justify-content:space-between"><span class="mut">${esc(x.dept)}・${esc(x.course)}</span><button class="btn sm ghost" data-a="rqSkip" data-id="${esc(x.id)}" data-v="0" ${S.rqBusy?'disabled':''}>${S.rqBusy===x.id?'處理中…':'恢復（這學期要開）'}</button></div>`).join('')}`:''}
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px">${un.length>1?`<button class="btn sm" data-a="remindOpen" data-c="">全部還沒送的，複製催單文字</button>`:''}${miss&&isAdmin()?`<button class="btn sm ghost" data-a="repairSched">把沒人開單的課補回給老師</button>`:''}</div></div></div>`;
 }
 function dlFilesModal(){
   return `<div class="modal"><div class="mb"><h2 style="margin:0 0 6px">檔案做好了（${S.dlFiles.length} 個）</h2>
-    <p class="mut" style="margin:0 0 8px">按「全部下載」一次存下來，或一個一個按。瀏覽器如果問「是否允許下載多個檔案」，請按允許。</p>
+    <p class="mut help" style="margin:0 0 8px">按「全部下載」一次存下來，或一個一個按。瀏覽器如果問「是否允許下載多個檔案」，請按允許。</p>
     <div style="max-height:46vh;overflow:auto">${S.dlFiles.map(f=>`<div class="parow"><span style="word-break:break-all">${esc(f.name)}</span><a class="btn sm" href="${f.url}" download="${esc(f.name)}">下載</a></div>`).join('')}</div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-a="dlFilesClose">關閉</button><button class="btn" data-a="dlFilesAll">全部下載</button></div></div></div>`;
 }
@@ -2487,7 +2489,7 @@ function exModal(){
 function termModal(){
   const rad=(name,k,list,cur)=>list.map(([v,n])=>`<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0"><input type="radio" name="${name}" data-k="${k}" value="${v}" style="margin-top:4px" ${cur===v?'checked':''}> <span>${n}</span></label>`).join('');
   return `<div class="modal"><div class="mb"><h2 style="margin:0 0 6px">匯出整個學期（全部老師）</h2>
-    <p class="mut" style="margin:0 0 8px">整個學期、所有老師已經送出的進度表加材料單，格式跟老師匯出的一樣（一堂課一張 A4）。</p>
+    <p class="mut help" style="margin:0 0 8px">整個學期、所有老師已經送出的進度表加材料單，格式跟老師匯出的一樣（一堂課一張 A4）。</p>
     <b>材料單的排序</b>${rad('tdorder','tdorder',ORD_OPTS,S.termOrder||'date')}
     <b style="display:block;margin-top:8px">檔案格式</b>${rad('tdfmt','dlfmt',[['xlsx','Excel'],['pdf','PDF'],['both','Excel 和 PDF 都要']],S.dlfmt||'xlsx')}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-a="expTermNo">取消</button><button class="btn" data-a="expTermGo">匯出</button></div></div></div>`;
@@ -2518,7 +2520,7 @@ function reqCardHTML(d){
 function rqModal(){
   const q=S.rq,d=S.sc.data,f=q.form;
   const clText=c=>`${esc(c.cls)}（${daysText(c.days,true)}）`;
-  if(!f)return `<div class="modal"><div class="mb"><h2 style="margin:0 0 6px">每學期要有哪些進度表</h2><p class="mut" style="margin:0 0 8px">設定一次，每學期都照這份清單自動建好進度表。同一門課、同一班只會有一張，老師只能在裡面共同編輯，不能自己新增。</p>
+  if(!f)return `<div class="modal"><div class="mb"><h2 style="margin:0 0 6px">每學期要有哪些進度表</h2><p class="mut help" style="margin:0 0 8px">設定一次，每學期都照這份清單自動建好進度表。同一門課、同一班只會有一張，老師只能在裡面共同編輯，不能自己新增。</p>
     ${(d.requiredAll||[]).map(x=>`<div class="parow"><span>${esc(x.dept)}・${esc(x.course)} <span class="tg gr">${{'每':'每學期','上':'上學期','下':'下學期','假':'只有寒暑假'}[x.half]||x.half}</span><small>${x.classes.map(clText).join('、')}${x.groups&&x.groups.length?'　分組：'+esc(x.groups.join('、')):''}${x.note?'　'+esc(x.note):''}<br>授課老師：${reqTeachNames(x)}</small></span><span>${q.delAsk===x.id?`<button class="btn danger sm" data-a="rqDelYes" data-id="${esc(x.id)}">確定刪除</button> <button class="btn ghost sm" data-a="rqDelNo">取消</button>`:`<button class="btn sm ghost" data-a="rqEdit" data-id="${esc(x.id)}">修改</button> <button class="btn sm ghost" data-a="rqDelAsk" data-id="${esc(x.id)}">刪除</button>`}</span></div>`).join('')||'<p class="mut">還沒有。</p>'}
     <div style="display:flex;gap:8px;justify-content:space-between;margin-top:10px"><button class="btn" data-a="rqNew">＋ 新增一門</button><button class="btn ghost" data-a="rqClose">關閉</button></div></div></div>`;
   const NO=['①','②','③','④'],jr0=f.course==='國中技藝班',cls=(S.classes[f.dept]||[]).filter(c=>jr0?/國中$/.test(c):!/國中$/.test(c)),courses=S.courses[f.dept]||[],one=f.classes.length===1,jr=jr0,W=jr?'哪一所國中（每一所國中一張獨立的進度表）':'哪些班',W2=jr?'國中':'班';
@@ -2530,9 +2532,9 @@ function rqModal(){
     <button class="linkb" data-a="rqClsMode">${f.clsDel?'完成（回去選）':'刪掉用不到的'+W2}</button></div>
     ${f.classes.length?`<div class="rqsec"><b class="rqh">${NO[2-(f.id?1:0)]} 每個${W2}的上課日、授課老師</b>${f.classes.map((c,ci)=>`<div class="rqcls" style="border-color:${ci%2?'#B65F00':'#1B6B54'}"><div class="rqct" style="background:${ci%2?'#B65F00':'#1B6B54'}">${esc(c.cls)}</div><div class="rqcb"><label class="lbl">每週上課日：<span class="mut">${esc(daysText(c.days))}</span></label><div class="ccs">${[1,2,3,4,5].map(n=>`<button class="cc ${c.days.includes(n)?'on':''}" data-a="rqDay" data-cl="${esc(c.cls)}" data-n="${n}">週${WDN[n]}</button>`).join('')}${one?`<button class="cc ${c.days.length===5?'on':''}" data-a="rqDay" data-cl="${esc(c.cls)}" data-n="all">每天</button>`:''}</div>${one?`<div class="rgrow" style="margin-top:6px"><label>從 <select class="in" data-k="rqFrom">${[1,2,3,4,5].map(n=>`<option value="${n}" ${Math.min(...c.days)===n?'selected':''}>週${WDN[n]}</option>`).join('')}</select></label><label>到 <select class="in" data-k="rqTo">${[1,2,3,4,5].map(n=>`<option value="${n}" ${Math.max(...c.days)===n?'selected':''}>週${WDN[n]}</option>`).join('')}</select></label></div>`:''}
       <label class="lbl" style="margin-top:10px">這個${W2}的授課老師（可以選好幾位；都不選 = 只有技士、科主任、管理者能編輯）</label><div class="ccs">${S.sc.data.users.map(u=>`<button class="cc ${(c.teachers||[]).includes(u.email)?'on':''}" data-a="rqTeach" data-cl="${esc(c.cls)}" data-em="${esc(u.email)}" aria-pressed="${(c.teachers||[]).includes(u.email)}">${esc(u.name)}</button>`).join('')}</div></div></div>`).join('')}
-      <p class="mut" style="margin:6px 0 0;font-size:13px">${one?'只有一個'+W2+'的話可以選好幾天，或用「從…到…」選週幾到週幾。某一週想額外加一天，到進度表按那一週的「＋日」。':'一個'+W2+'一天。每學期上課日不一樣的話，之後到進度表按「修改上課日、分組」改。'}</p></div>`:''}
+      <p class="mut help" style="margin:6px 0 0;font-size:13px">${one?'只有一個'+W2+'的話可以選好幾天，或用「從…到…」選週幾到週幾。某一週想額外加一天，到進度表按那一週的「＋日」。':'一個'+W2+'一天。每學期上課日不一樣的話，之後到進度表按「修改上課日、分組」改。'}</p></div>`:''}
     <div class="rqsec"><b class="rqh">${NO[3-(f.id?1:0)]} 其他設定</b><div class="mut" style="font-size:13px;margin-bottom:4px">單數組、雙數組怎麼分，由老師在進度表每一格自己選，這裡不用設。</div>
-    <label class="lbl" style="margin-top:8px">哪個學期要有</label>${f.half==='假'?'<p class="mut" style="margin:0 0 4px">只有寒暑假：每學期都建一張進度表，但清單只看寒暑假加的那幾週，學期內沒排也不會顯示還沒排完。</p>':''}<div class="seg">${[['每','每學期'],['上','只有上學期'],['下','只有下學期'],['假','只有寒暑假']].map(([v,n])=>`<button data-a="rqHalf" data-h="${v}" class="${f.half===v?'on':''}">${n}</button>`).join('')}</div>
+    <label class="lbl" style="margin-top:8px">哪個學期要有</label>${f.half==='假'?'<p class="mut help" style="margin:0 0 4px">只有寒暑假：每學期都建一張進度表，但清單只看寒暑假加的那幾週，學期內沒排也不會顯示還沒排完。</p>':''}<div class="seg">${[['每','每學期'],['上','只有上學期'],['下','只有下學期'],['假','只有寒暑假']].map(([v,n])=>`<button data-a="rqHalf" data-h="${v}" class="${f.half===v?'on':''}">${n}</button>`).join('')}</div>
     <label class="lbl" style="margin-top:8px">備註（可以不填）</label><input class="in" style="width:100%" data-k="rqnote" maxlength="30" value="${esc(f.note)}"></div>
     ${f.err?`<div class="err" style="margin-top:10px">${esc(f.err)}</div>`:''}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-a="rqBack">取消</button><button class="btn" data-a="rqSave"${f.busy?' disabled':''}>${f.busy?'儲存中…':'儲存'}</button></div></div></div>`;
