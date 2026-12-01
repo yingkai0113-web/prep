@@ -232,7 +232,7 @@ const fmtT=s=>{const m=/^\d{4}-(\d{2})-(\d{2}) (\d{2}:\d{2})/.exec(s||'');return
 const md0=s=>{const d=pd(s);return d?`${d.getUTCMonth()+1}/${d.getUTCDate()}`:''};
 const addDays=(s,n)=>{const d=pd(s);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const weekStart=s=>addDays(s,-((pd(s).getUTCDay()+6)%7));
-const HELP=()=>{try{return localStorage.getItem('prep_help')!=='0';}catch(e){return true;}};
+const HELP=()=>{try{return localStorage.getItem('prep_help')==='1';}catch(e){return false;}};
 const DEVP=()=>{try{return localStorage.getItem('prep_dev')||'auto';}catch(e){return 'auto';}};
 const devEff=()=>{const p=DEVP();if(p!=='auto')return p;try{return (matchMedia('(pointer:coarse)').matches||innerWidth<820)?'phone':'pc';}catch(e){return 'pc';}};
 const today=()=>{if(window.PREP_START_DATE)return window.PREP_START_DATE;const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
