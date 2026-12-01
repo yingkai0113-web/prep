@@ -1674,6 +1674,10 @@ document.addEventListener('mouseup',()=>{
   BXSUP=Date.now();
   if(d.mode==='sel')return render();
   const dr=d.cur.r-d.r0,dc=d.cur.c-d.c0;if(!dr&&!dc)return;
+  const bb=S.sc.box,tt=schedTable(S.sc.tab),gg=BXG();let over=0;
+  if(bb&&tt){const src=new Set();bb.rows.forEach(r=>bb.cols.forEach(cl=>src.add(r.w+'|'+cl+'|'+r.d)));
+    bb.rows.forEach(r=>{const ri=gg.rows.findIndex(x=>x.w===r.w&&x.d===r.d);bb.cols.forEach(cl=>{const tr=gg.rows[ri+dr],tc=gg.cols[gg.cols.indexOf(cl)+dc];if(tr&&tc&&!src.has(tr.w+'|'+tc+'|'+tr.d)&&schedCell(tt.id,tr.w,tc,tr.d))over++;});});}
+  if(!over)return boxMoveSwap(false,dr,dc);
   S.sc.boxAsk={dr,dc};render();
 });
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&S.sc&&(S.sc.box||S.sc.boxClip)&&!S.sc.boxAsk&&!S.sc.boxConf&&!S.sc.boxDel&&!S.sc.cellEd){S.sc.box=null;S.sc.boxClip=null;render();}});
