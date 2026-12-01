@@ -1678,7 +1678,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&S.sc&&(S.sc.box||
 document.addEventListener('click',ev=>{
   if(Date.now()-BXSUP<400){ev.stopPropagation();ev.preventDefault();BXSUP=0;return;}
   if(!S.sc||S.view!=='sched'||S.sc.cellEd||locked())return;
-  const td=ev.target.closest&&ev.target.closest(BXSEL);if(!td||ev.target.closest('button'))return;
+  const td=ev.target.closest&&ev.target.closest(BXSEL);const bt=ev.target.closest&&ev.target.closest('button');if(!td||(bt&&!bt.classList.contains('cp')))return;
   const b=S.sc.box;if(!b||b.tid!==S.sc.tab)return;
   const g=BXG(),p=bxPos(g,td);if(p.r<0||p.c<0)return;
   const inBox=b.rows.some(x=>x.w===g.rows[p.r].w&&x.d===g.rows[p.r].d)&&b.cols.includes(g.cols[p.c]);
