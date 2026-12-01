@@ -356,12 +356,13 @@ function extraHTML(){
     return `<div class="card"><div class="cb" style="padding-top:12px"><b>目前沒有開放「額外材料單」</b><p class="mut" style="margin:6px 0 0">額外材料單是給臨時的活動用的（不在教學進度表裡的材料單）。平常是關閉的，臨時有活動要送材料單，請聯絡技士、科主任或管理者開放。</p>${S.extraNote?`<small class="mut">${esc(S.extraNote)}</small>`:''}${n?`<div style="margin-top:8px"><button class="btn sm ghost" data-a="dlSent">下載之前送出的額外材料單</button></div>`:''}</div></div>`;
   }
   if(S.step<1||S.step>5)S.step=1;
-  const st=[[1,'選產品'],[2,'課程名稱、日期'],[3,'確認重量'],[4,'準備器具'],[5,'匯出']];
+  if(S.step===4)S.step=3;
+  const st=[[1,'選產品'],[2,'課程名稱、日期'],[3,'確認重量及器具'],[5,'匯出']];
   let h=`<div class="steps">${st.map(([n,l])=>`<button data-a="step" data-n="${n}" class="${S.step===n?'on':S.step>n?'ok':''}">${n} ${l}</button>`).join('')}</div>`;
   if(S.step<=2)h+=`<p class="sub" style="margin:0 0 8px">臨時活動用的材料單（不在教學進度表裡）。跟教學進度表分開送、分開匯出。</p>`;
   h+=sentPill();
   if(S.step>=3&&!sc().length)return h+`<div class="card"><div class="cb" style="padding-top:12px"><b>還沒有額外材料單</b><p class="mut" style="margin:6px 0 0">先「選產品」，再填課程名稱和日期。</p><button class="btn" style="margin-top:8px" data-a="step" data-n="1">去選產品</button></div></div>`;
-  return h+(S.step===1?step1():S.step===2?step2():S.step===3?step3():S.step===4?stepTools():step5());
+  return h+(S.step===1?step1():S.step===2?step2():(S.step===3||S.step===4)?step3():step5());
 }
 /* 教學進度表 → 確認重量 → 準備器具 → 匯出：進度表排好之後，直接接著做下去 */
 /* 進度表還有幾格沒排（只算跟自己有關的進度表，寒暑假不算；平常上課的每一週、每個班都要有「上實習」或「不排實習」） */
@@ -374,9 +375,10 @@ function schedMissing(){
   return n;
 }
 function flowHTML(){
-  const st=[[0,'進度表'],[3,'確認重量'],[4,'準備器具'],[5,'匯出']];
+  if(S.step===4)S.step=3;
+  const st=[[0,'進度表'],[3,'確認重量及器具'],[5,'匯出']];
   const nn=sc().length,wDone=nn>0&&sc().every(e=>S.seen.has(eKey(e))),tDone=nn>0&&sc().every(e=>S.seen4.has(eKey(e)));
-  const unsent=sc().filter(e=>e.draft||e.pend).length,miss=schedMissing(),stat=n=>n===0?((pendCount()||miss>0)?'todo':(miss===0&&nn>0?'done':'')):n===3?(nn?(wDone?'done':'todo'):''):n===4?(nn?(tDone?'done':'todo'):''):(nn&&unsent>0?'todo':(nn&&wDone&&tDone?'done':''));   // 橘色＝還沒做完，綠色＝做完了
+  const unsent=sc().filter(e=>e.draft||e.pend).length,miss=schedMissing(),stat=n=>n===0?((pendCount()||miss>0)?'todo':(miss===0&&nn>0?'done':'')):n===3?(nn?((wDone&&tDone)?'done':'todo'):''):(nn&&unsent>0?'todo':(nn&&wDone&&tDone?'done':''));   // 橘色＝還沒做完，綠色＝做完了
   let h=`<div class="steps">${st.map(([n,l],i)=>{const k=stat(n);return `<button data-a="step" data-n="${n}" class="${S.step===n?'on':(n>0&&S.step>n)||(n===0&&S.step>0)?'ok':''} ${k?'st-'+k:''}">${i+1} ${l}${k==='done'?' ✓':''}${n===0&&miss>0?`（還有 ${miss} 格空白）`:''}${n===5&&unsent>0?`（${unsent} 堂還沒匯出）`:''}</button>`;}).join('')}</div>`;
   if(S.step===0){
     const n=sc().length,dr=sc().filter(e=>e.draft).length;
@@ -384,7 +386,7 @@ function flowHTML(){
   }
   h+=sentPill();
   if(!sc().length)return h+`<div class="card"><div class="cb" style="padding-top:12px"><b>還沒有要確認的材料單</b><p class="mut" style="margin:6px 0 0">先到「教學進度表」把課排好，材料單就會出現在這裡。不在進度表裡的課，到「額外材料單」新增。</p><button class="btn" style="margin-top:8px" data-a="step" data-n="0">回教學進度表</button></div></div>`;
-  return h+(S.step===3?step3():S.step===4?stepTools():step5())+`<div style="margin-top:10px;text-align:center"><button class="linkb" data-a="view" data-v="extra">臨時活動要開進度表以外的材料單？到「額外材料單」</button></div>`;
+  return h+((S.step===3||S.step===4)?step3():step5())+`<div style="margin-top:10px;text-align:center"><button class="linkb" data-a="view" data-v="extra">臨時活動要開進度表以外的材料單？到「額外材料單」</button></div>`;
 }
 function sentPill(){
   if(locked())return `<div class="spill warn">🔒 ${lockMsg()}${S.openNote?`<small style="display:block">${esc(S.openNote)}</small>`:''}</div>`;
@@ -527,7 +529,8 @@ function step2(){
 }
 function card3(i){
   const e=S.entries[i],p=P(e.pid),open=S.open.has(i),base=parseYield(p.serving);
-  return `<div class="card ${S.seen.has(eKey(e))?'seen':'todo'}" data-c="${i}"><button class="ch" data-a="toggle" data-i="${i}"><span><b>${md(e.date)} ${esc(titleOf(e))}</b><small>${esc(e.dept)}・${esc(e.course)}・${esc(e.cls)}${e.group?'（'+esc(e.group)+'）':''}・${fmt(e.sets)} 組${k_(e)!==1?'・份量 ×'+fmt(k_(e)):''}${e.sid?` <span class="tg">${e.draft?'進度表・還沒匯出':(e.pend?'進度表・改了還沒匯出':'進度表・已匯出')}</span>`:(e.draft?' <span class="tg">還沒匯出</span>':(e.pend?' <span class="tg">改了還沒匯出</span>':''))}</small></span><span data-kg>${S.seen.has(eKey(e))?'✓ ':''}${fmt(kgOf(e))} 公斤 ${open?'▴':'▾'}</span></button>
+  const ok=S.seen.has(eKey(e))&&S.seen4.has(eKey(e)),tl=toolsOf(e),nt1=tl.filter(t=>t.who==='技士').length,sameP=S.entries.filter((x,j)=>j!==i&&x.pid===e.pid).length;
+  return `<div class="card ${ok?'seen':'todo'}" data-c="${i}" data-t="${i}"><button class="ch" data-a="toggle" data-i="${i}"><span><b>${md(e.date)} ${esc(titleOf(e))}</b><small>${esc(e.dept)}・${esc(e.course)}・${esc(e.cls)}${e.group?'（'+esc(e.group)+'）':''}・${fmt(e.sets)} 組${k_(e)!==1?'・份量 ×'+fmt(k_(e)):''}${e.sid?` <span class="tg">${e.draft?'進度表・還沒匯出':(e.pend?'進度表・改了還沒匯出':'進度表・已匯出')}</span>`:(e.draft?' <span class="tg">還沒匯出</span>':(e.pend?' <span class="tg">改了還沒匯出</span>':''))}</small></span><span data-kg>${S.seen.has(eKey(e))?'✓ ':''}${fmt(kgOf(e))} 公斤 ${open?'▴':'▾'}</span></button>
     ${open?`<div class="cb"><div class="ctl">
       <div class="wide" style="flex-basis:100%"><label>產品名稱（申請單上印這個，只改這一堂課）</label><input class="in" style="width:100%" data-k="etitle" data-i="${i}" maxlength="40" value="${esc(titleOf(e))}" placeholder="${esc(p.title)}">${e.title?`<button class="linkb" style="font-size:13px" data-a="titleReset" data-i="${i}">還原成原本的名稱「${esc(p.title)}」</button>`:''}</div>
       <div><label>組數</label><input class="in" style="width:5em" type="number" min="1" max="200" step="1" data-k="sets" data-i="${i}" value="${e.sets}"></div>
@@ -535,14 +538,16 @@ function card3(i){
       <div><label>材料倍率 ×</label><input class="in" style="width:5.5em" type="number" step="any" min="0.05" max="20" data-k="scale" data-i="${i}" value="${k_(e)}"></div></div>
       <div data-rows>${rowsHTML(e)}</div>
       <div data-xform>${xformHTML(i)}</div>
-      <button class="okbox ${S.seen.has(eKey(e))?'on':''}" data-a="okEntry" data-i="${i}"><b>${S.seen.has(eKey(e))?'☑':'☐'}</b> ${S.seen.has(eKey(e))?'已確認，這堂沒問題（再點一下取消）':'我看完了，這堂沒問題'}</button>
+      <h3 class="hh" style="margin:16px 0 0;padding-top:10px;border-top:2px solid var(--line)">準備器具（技士 ${nt1} 項、小老師 ${tl.length-nt1} 項${Array.isArray(e.tools)?'・已調整':''}）</h3>${WHO.map(([w,l])=>toolGroup(i,w,l)).join('')}
+      <div style="margin:8px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm ${S.hist[e.pid]?'':'ghost'}" data-a="toolHist" data-i="${i}">${S.hist[e.pid]?'以前調整過器具，叫出來沿用':'叫出以前的器具'}</button>${Array.isArray(e.tools)?`<button class="btn sm ghost" data-a="treset" data-i="${i}">器具還原成模板</button>`:''}${sameP?`<button class="btn sm ghost" data-a="tcopy" data-i="${i}">器具套用到同一個產品的其他 ${sameP} 堂</button>`:''}</div>
+      <button class="okbox ${ok?'on':''}" data-a="okEntry" data-i="${i}"><b>${ok?'☑':'☐'}</b> ${ok?'已確認，重量和器具都沒問題（再點一下取消）':'我看完了，重量和器具都沒問題'}</button>
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${S.entries.some((x,j)=>j!==i&&x.pid===e.pid)?`<button class="btn sm ghost" data-a="applyAll" data-i="${i}">套用到其他同產品的課</button>`:''}<button class="btn sm ${S.hist[e.pid]?'':'ghost'}" data-a="histOpen" data-i="${i}">${S.hist[e.pid]?'以前改過，叫出來沿用':'叫出以前的紀錄'}</button><button class="btn sm ghost" data-a="resetEntry" data-i="${i}">全部還原成模板</button></div></div>`:''}</div>`;
 }
 function step3(){
   const gs=groups(true);
-  return `<h2>確認材料重量</h2><p class="sub">數量可以直接改。想改每組做幾個，填「原本 → 改成」，材料會跟著換算。材料不夠按「新增材料」。同一班的單、雙數組放在一起。</p>${gs.length>1?gAll('3'):''}`
-  +gs.map((g,n)=>{const seen=g.idx.filter(i=>S.seen.has(eKey(S.entries[i]))).length;return `<div class="gwrap">${gHead('3',g,n,`${g.idx.length} 堂課・已確認 ${seen}/${g.idx.length}・${fmt(g.idx.reduce((t,i)=>t+kgOf(S.entries[i]),0))} 公斤`,seen===g.idx.length?'done':'todo')}${gIsOpen('3',g,n)?`<div class="gbody">${seen<g.idx.length?`<div style="text-align:right;margin:0 0 6px"><button class="btn sm ghost" data-a="okGroup" data-g="${esc(g.key)}">這個班的全部都沒問題</button></div>`:''}${g.idx.map(card3).join('')}</div>`:''}</div>`;}).join('')
-  +bar(`${sc().length} 堂課`,`<button class="btn" data-a="step" data-n="4">下一步：準備器具</button>`);
+  return `<h2>確認材料重量及準備器具</h2><p class="sub">每一堂課在同一個地方看重量和器具。數量可以直接改。想改每組做幾個，填「原本 → 改成」，材料會跟著換算。材料不夠按「新增材料」。器具分給技士和小老師準備，可以改數量、換邊、加減。同一班的單、雙數組放在一起。</p>${gs.length>1?gAll('3'):''}`
+  +gs.map((g,n)=>{const seen=g.idx.filter(i=>S.seen.has(eKey(S.entries[i]))&&S.seen4.has(eKey(S.entries[i]))).length;return `<div class="gwrap">${gHead('3',g,n,`${g.idx.length} 堂課・已確認 ${seen}/${g.idx.length}・${fmt(g.idx.reduce((t,i)=>t+kgOf(S.entries[i]),0))} 公斤`,seen===g.idx.length?'done':'todo')}${gIsOpen('3',g,n)?`<div class="gbody">${seen<g.idx.length?`<div style="text-align:right;margin:0 0 6px"><button class="btn sm ghost" data-a="okGroup" data-g="${esc(g.key)}">這個班的全部都沒問題</button></div>`:''}${g.idx.map(card3).join('')}</div>`:''}</div>`;}).join('')
+  +bar(`${sc().length} 堂課`,`<button class="btn" data-a="step" data-n="5">下一步：匯出</button>`);
 }
 
 const toolsOf=e=>Array.isArray(e.tools)?e.tools:(S.cat.tools[e.pid]||[]).map(t=>({who:t.who,name:t.name,qty:t.qty}));
@@ -1025,7 +1030,7 @@ document.addEventListener('click',async ev=>{
     else S.entries.push(newEntry(p,S.dept,''));
     return render();}
   if(a==='step'){
-    const n=+b.dataset.n;
+    const n=+b.dataset.n===4?3:+b.dataset.n;
     if(S.view==='sched'&&n!==0&&pendCount()){                                       // 「下一步」= 先儲存進度表，再往下
       S.busy='儲存進度表…';render();
       try{const r=await commitSched({n});if(r.conflicts){S.busy='';return render();}}catch(er){S.busy='';S.err=er.message;return render();}
@@ -1041,8 +1046,8 @@ document.addEventListener('click',async ev=>{
   if(a==='addEntry'){const i=+b.dataset.i,e=S.entries[i],n=newEntry(e.pid,e.dept,e.course);n.cls=e.cls;n.sets=e.sets;if(pd(e.date))n.date=addDays(e.date,7);S.entries.splice(i+1,0,n);return render();}
   if(a==='delEntry'){const e=S.entries[+b.dataset.i];if(!e)return;if(e.sid){S.err=SCHED_MSG;return render();}S.entries.splice(+b.dataset.i,1);return render();}
   if(a==='toggle'){const i=+b.dataset.i;if(S.open.has(i))S.open.delete(i);else{S.open.add(i);}return render();}
-  if(a==='okEntry'){const i=+b.dataset.i,k=eKey(S.entries[i]);if(S.seen.has(k))S.seen.delete(k);else{S.seen.add(k);S.open.delete(i);}return render();}
-  if(a==='okGroup'){const g=groups(true).find(x=>x.key===b.dataset.g);if(g)g.idx.forEach(i=>S.seen.add(eKey(S.entries[i])));return render();}
+  if(a==='okEntry'){const i=+b.dataset.i,k=eKey(S.entries[i]);if(S.seen.has(k)&&S.seen4.has(k)){S.seen.delete(k);S.seen4.delete(k);}else{S.seen.add(k);S.seen4.add(k);S.open.delete(i);}return render();}
+  if(a==='okGroup'){const g=groups(true).find(x=>x.key===b.dataset.g);if(g)g.idx.forEach(i=>{S.seen.add(eKey(S.entries[i]));S.seen4.add(eKey(S.entries[i]));});return render();}
   if(a==='applyAll'){
     const src=S.entries[+b.dataset.i];let n=0;
     S.entries.forEach((x,j)=>{if(j===+b.dataset.i||x.pid!==src.pid)return;
@@ -1509,7 +1514,7 @@ document.addEventListener('click',async ev=>{
     S.confirmSend=a;return render();}                                // 先讓老師核對日期、產品，確定了才送出
   if(a==='needNo'){S.needCheck=null;return render();}
   if(a==='needForce'){S.needCheck=null;S.confirmSend='export';return render();}
-  if(a==='needGo'){const n=+b.dataset.n;S.needCheck=null;S.step=n;if(n===0)S.view='sched';window.scrollTo(0,0);return render();}
+  if(a==='needGo'){const n=+b.dataset.n===4?3:+b.dataset.n;S.needCheck=null;S.step=n;if(n===0)S.view='sched';window.scrollTo(0,0);return render();}
   if(a==='sendNo'){S.confirmSend='';return render();}
   if(a==='dlAsk'){S.dlAsk=true;return render();}
   if(a==='dlAskNo'){S.dlAsk=false;return render();}
@@ -2089,7 +2094,7 @@ function needCheckModal(){
     ${n.m?`<div class="spill warn" style="margin:6px 0">進度表：還有 <b>${n.m}</b> 格空白</div>`:`<div class="spill" style="margin:6px 0">進度表：全部排好了 ✓</div>`}
     ${n.w?`<div class="spill warn" style="margin:6px 0">重量：還有 <b>${n.w}</b> 堂沒打勾</div>`:`<div class="spill" style="margin:6px 0">重量：全部確認了 ✓</div>`}
     ${n.t?`<div class="spill warn" style="margin:6px 0">器具：還有 <b>${n.t}</b> 堂沒打勾</div>`:`<div class="spill" style="margin:6px 0">器具：全部確認了 ✓</div>`}
-    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px"><button class="btn ghost" data-a="needNo">關閉</button>${n.m?'<button class="btn" data-a="needGo" data-n="0">去排進度表</button>':''}${n.w?'<button class="btn" data-a="needGo" data-n="3">去確認重量</button>':''}${n.t?'<button class="btn" data-a="needGo" data-n="4">去確認器具</button>':''}${!hard?'<button class="btn ghost" data-a="needForce">仍然匯出</button>':''}</div></div></div>`;
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px"><button class="btn ghost" data-a="needNo">關閉</button>${n.m?'<button class="btn" data-a="needGo" data-n="0">去排進度表</button>':''}${(n.w||n.t)?'<button class="btn" data-a="needGo" data-n="3">去確認重量及器具</button>':''}${!hard?'<button class="btn ghost" data-a="needForce">仍然匯出</button>':''}</div></div></div>`;
 }
 function dlAskModal(){
   const rad=(name,k,list,cur)=>list.map(([v,n])=>`<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="radio" name="${name}" data-k="${k}" value="${v}" ${cur===v?'checked':''}> <span>${n}</span></label>`).join('');
