@@ -351,6 +351,7 @@ function render(){
    if(pn!==undefined&&!S.ed&&!S.sc.cellEd&&!S.exDlg&&!S.sent)h+=`<button class="btn" data-a="step" data-n="${pn}" style="position:fixed;left:12px;bottom:78px;z-index:40;box-shadow:0 3px 14px rgba(0,0,0,.3);font-size:16px;padding:10px 16px">← 返回</button>`;}
   if(S.sc&&S.sc.boxAsk)h+=boxAskModal();
   if(S.sc&&S.sc.boxConf)h+=boxConfModal();
+  if(S.sc&&S.sc.boxDel)h+=boxDelModal();
   if(S.termDlg)h+=termModal();
   if(S.exDlg)h+=exModal();
   if(S.dlAsk)h+=dlAskModal();
@@ -1244,7 +1245,8 @@ document.addEventListener('click',async ev=>{
     const t=schedTable(S.sc.tab),e=S.sc.cellEd,w=e?e.w:+b.dataset.w,cl=e?e.cl:b.dataset.cl,day=e?(e.day||0):(+b.dataset.d||0),cell=schedCell(t.id,w,cl,day);
     if(!cell)return;S.sc.clip={tid:t.id,cell:cellCopy(cell),desc:cellDesc(cell),src:{w,cl,day}};S.sc.cellEd=null;return render();}
   if(a==='bxEnd'){S.sc.box=null;S.sc.boxClip=null;return render();}
-  if(a==='bxNo'){S.sc.boxAsk=null;S.sc.boxConf=null;return render();}
+  if(a==='bxNo'){S.sc.boxAsk=null;S.sc.boxConf=null;S.sc.boxDel=null;return render();}
+  if(a==='bxDelYes'){const b=S.sc.box,t=schedTable(S.sc.tab);S.sc.boxDel=null;if(b&&t){let n=0;b.rows.forEach(r=>b.cols.forEach(cl=>{if(schedCell(t.id,r.w,cl,r.d)){stageCell(t.id,r.w,cl,r.d,null);n++;}}));S.info=`已刪除框起來的 ${n} 格（還沒儲存，按「儲存進度表」才會生效）。`;}S.sc.box=null;return render();}
   if(a==='bxMove'||a==='bxSwap'){const d=S.sc.boxAsk;S.sc.boxAsk=null;if(!d)return render();return boxMoveSwap(a==='bxSwap',d.dr,d.dc);}
   if(a==='bxConfYes'){const c=S.sc.boxConf;S.sc.boxConf=null;if(!c)return render();return boxApplyOps(c.ops,c.msg);}
   if(a==='dropNo'){S.sc.dropAsk=null;return render();}
@@ -1674,7 +1676,7 @@ document.addEventListener('mouseup',()=>{
   const dr=d.cur.r-d.r0,dc=d.cur.c-d.c0;if(!dr&&!dc)return;
   S.sc.boxAsk={dr,dc};render();
 });
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&S.sc&&(S.sc.box||S.sc.boxClip)&&!S.sc.boxAsk&&!S.sc.boxConf&&!S.sc.cellEd){S.sc.box=null;S.sc.boxClip=null;render();}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&S.sc&&(S.sc.box||S.sc.boxClip)&&!S.sc.boxAsk&&!S.sc.boxConf&&!S.sc.boxDel&&!S.sc.cellEd){S.sc.box=null;S.sc.boxClip=null;render();}});
 document.addEventListener('click',ev=>{
   if(Date.now()-BXSUP<400){ev.stopPropagation();ev.preventDefault();BXSUP=0;return;}
   if(!S.sc||S.view!=='sched'||S.sc.cellEd||locked())return;
@@ -1696,6 +1698,12 @@ document.addEventListener('click',ev=>{
     const msg=`已把 ${ops.length} 格貼過去了（還沒儲存，按「儲存進度表」才會生效）。`;
     if(over){S.sc.boxConf={ops,msg,over};return render();}
     return boxApplyOps(ops,msg);
+  }
+  if(inBox&&!bt){
+    ev.stopPropagation();ev.preventDefault();
+    const t=schedTable(S.sc.tab),n=b.rows.reduce((q,r)=>q+b.cols.filter(cl=>schedCell(t.id,r.w,cl,r.d)).length,0);
+    if(!n){S.err='框起來的格子都是空的，沒有東西可以刪除。';return render();}
+    S.sc.boxDel={n};return render();
   }
   if(inBox){
     ev.stopPropagation();ev.preventDefault();
@@ -1735,6 +1743,11 @@ function boxAskModal(){
     b.rows.forEach(r=>{const ri=g.rows.findIndex(x=>x.w===r.w&&x.d===r.d);b.cols.forEach(cl=>{const tr=g.rows[ri+a.dr],tc=g.cols[g.cols.indexOf(cl)+a.dc];if(tr&&tc&&!srcSet.has(tr.w+'|'+tc+'|'+tr.d)&&schedCell(t.id,tr.w,tc,tr.d))over++;});});}
   return `<div class="modal"><div class="mb"><h2 style="margin:0 0 6px">要移動過去，還是兩邊互換？</h2><p class="mut" style="margin:0 0 10px">框起來的 ${b?b.rows.length*b.cols.length:0} 格，往${a.dr?`${a.dr>0?'下':'上'} ${Math.abs(a.dr)} 列`:''}${a.dr&&a.dc?'、':''}${a.dc?`${a.dc>0?'右':'左'} ${Math.abs(a.dc)} 欄`:''}放。${over?`<br><b style="color:var(--err)">目標位置原本有 ${over} 格有內容，「移動過去」會把它們換掉。</b>`:''}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost" data-a="bxNo">取消</button><button class="btn" data-a="bxSwap">兩邊互換</button><button class="btn" data-a="bxMove">移動過去（原本的位置清空）</button></div></div></div>`;
+}
+function boxDelModal(){
+  const n=S.sc.boxDel.n;
+  return `<div class="modal"><div class="mb"><h2 style="margin:0 0 6px">要刪除框起來的 ${n} 格嗎？</h2><p style="margin:0 0 10px">這些格子的內容會清掉（還沒儲存，可以按「放棄修改」救回來）。要複製的話，請按框內格子右上角的「⧉」。</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost" data-a="bxNo">不要</button><button class="btn danger" data-a="bxDelYes">刪除這 ${n} 格</button></div></div></div>`;
 }
 function boxConfModal(){
   const c=S.sc.boxConf;
@@ -2083,7 +2096,7 @@ function schedHTML(){
   const clip=S.sc.clip&&S.sc.clip.tid===t.id?S.sc.clip:null;
   const cb=clip?`<div class="spill warn" style="flex-wrap:wrap;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:min(92vw,720px);z-index:60;box-shadow:0 4px 18px rgba(0,0,0,.28)"><span style="flex:1;min-width:10em">已複製「${esc(clip.desc)}」。${clip.kind==='week'?'點要貼上的那一週（左邊的週次，或那一週的任何一格），可以連續貼好幾週。':'點要貼上的格子，可以連續貼好幾格。'}</span><button class="btn ghost sm" data-a="scClipEnd">結束複製</button></div>`:`<p class="mut" style="margin:0 0 6px;font-size:12.5px">複製格子：點格子右上角的「⧉」再點要貼的格子；電腦上也可以直接把格子拖到別的格子。</p>`;
   const bxn=S.sc.box&&S.sc.box.tid===t.id?S.sc.box.rows.length*S.sc.box.cols.length:0,bcl=S.sc.boxClip&&S.sc.boxClip.tid===t.id?S.sc.boxClip:null;
-  const bb=bxn&&!locked()?`<div class="spill warn" style="flex-wrap:wrap;position:fixed;bottom:${cb?72:14}px;left:50%;transform:translateX(-50%);width:min(92vw,720px);z-index:59;box-shadow:0 4px 18px rgba(0,0,0,.28)"><span style="flex:1;min-width:10em">${bcl?`已複製框起來的 <b>${bxn}</b> 格（${S.sc.box.rows.length} 列 × ${S.sc.box.cols.length} 欄）。<b>點要貼過去的格子</b>（那一格會是左上角）。`:`已框起 <b>${bxn}</b> 格（${S.sc.box.rows.length} 列 × ${S.sc.box.cols.length} 欄）。<b>點一下框框＝複製</b>；<b>按住框框拖到別處＝移動或兩邊互換</b>。`}</span><button class="btn ghost sm" data-a="bxEnd">${bcl?'結束複製':'取消框選'}</button></div>`:'';
+  const bb=bxn&&!locked()?`<div class="spill warn" style="flex-wrap:wrap;position:fixed;bottom:${cb?72:14}px;left:50%;transform:translateX(-50%);width:min(92vw,720px);z-index:59;box-shadow:0 4px 18px rgba(0,0,0,.28)"><span style="flex:1;min-width:10em">${bcl?`已複製框起來的 <b>${bxn}</b> 格（${S.sc.box.rows.length} 列 × ${S.sc.box.cols.length} 欄）。<b>點要貼過去的格子</b>（那一格會是左上角）。`:`已框起 <b>${bxn}</b> 格（${S.sc.box.rows.length} 列 × ${S.sc.box.cols.length} 欄）。<b>點一下框框＝問要不要刪除</b>；<b>按框內右上角「⧉」＝複製</b>；<b>按住框框拖到別處＝移動或互換</b>。`}</span><button class="btn ghost sm" data-a="bxEnd">${bcl?'結束複製':'取消框選'}</button></div>`:'';
   return h+filt+cb+bb+(isAth(t)?athGridHTML(t):gridHTML(t))+`<p class="mut" style="font-size:12.5px;margin:8px 0 0">排好之後可以先按「匯出列印進度表」拿去跟老師們討論，不用送給技士。</p>`;
 }
 function mkGroups(t,mode,me0){
