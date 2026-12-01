@@ -1507,6 +1507,39 @@ function apiSetCategory(pid, category) {
   return { pid: p.pid, category: n };
 }
 
+/* 後台：看所有老師自己新建的材料單（私人的、共用的都列出來），可以選分類加進預設材料單（＝設成共用 + 放進分類） */
+function apiTeacherCustoms() {
+  requireAdmin_();
+  var cat = loadCatalog_(), out = [];
+  readCustom_().forEach(function (cu) {
+    if (cu.deleted) return;
+    var p = cat.products[cu.pid];
+    out.push({ pid: cu.pid, owner: cu.owner, ownerName: cu.ownerName, title: cu.title, serving: cu.serving, dsets: cu.dsets, shared: cu.shared,
+      category: p ? (p.category || '') : '',
+      items: (cu.items || []).map(function (i) { return { raw: i.std || i.raw, per: i.per, total: i.total, unit: i.unit, kind: i.kind }; }),
+      tools: (cu.tools || []).length });
+  });
+  return { list: out, grades: GRADE_CATS, categories: categories_() };
+}
+/* adopt = true：設成共用，並放進分類 category（可以是年級或自訂分類，空白＝只設成共用）；adopt = false：從預設移出，變回建立者自己的私人材料單 */
+function apiAdoptCustom(pid, adopt, category) {
+  requireAdmin_();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var sh = customSheet_(), values = sh.getDataRange().getValues(), row = -1;
+    for (var i = 1; i < values.length; i++) if (str_(values[i][0]) === str_(pid)) { row = i; break; }
+    if (row < 0 || str_(values[row][8]) === '是') throw new Error('找不到這張材料單（可能老師已經刪掉了）。');
+    var n = String(category || '');
+    if (adopt && n && categories_().indexOf(n) < 0 && GRADE_CATS.indexOf(n) < 0) throw new Error('找不到分類「' + n + '」。');
+    sh.getRange(row + 1, 8, 1, 1).setValues([[adopt ? '是' : '']]);
+    var map = readCatMap_();
+    if (adopt && n) map[str_(pid)] = n; else delete map[str_(pid)];
+    writeCatMap_(map);
+    return { pid: str_(pid), shared: !!adopt, category: adopt ? n : '' };
+  } finally { rtClear_(); lock.releaseLock(); }
+}
+
 /* ---------------- 誰送單了 ---------------- */
 function apiSubmissions(start, end) {
   requireStaff_(); rangeCheck_(start, end);
