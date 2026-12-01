@@ -331,6 +331,7 @@ function render(){
   h+=S.view==='arch'?archPageHTML():S.view==='status'?statusHTML():S.view==='tech'?techHTML():S.view==='admin'?adminHTML():S.view==='sched'?flowHTML():extraHTML();
   if(S.preview)h+=`<div class="modal"><div class="mb"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><b>匯出內容預覽</b><button class="btn sm ghost" data-a="closePrev">關閉</button></div>${S.preview}</div></div>`;
   if(S.confirmSend)h+=confirmHTML();
+  if(S.apx)h+=apxModal();
   if(S.sc.cellEd)h+=scCellModal();if(S.sc.conflict)h+=conflictModal();if(S.sc.print)h+=printModal();if(S.sc.hist)h+=histSchedModal();if(S.qd)h+=quoteModal();if(S.archView)h+=archViewModal();if(S.sc.importRes)h+=importResModal();if(S.sc.dayPick)h+=dayPickModal();if(S.sc.pasteAsk)h+=pasteAskModal();if(S.sc.extraEd)h+=extraModal();
   if(S.sc.tableEd)h+=scTableModal();
   if(S.hu)h+=histModal();
@@ -544,7 +545,7 @@ function card3(i){
       <div data-xform>${xformHTML(i)}</div>
       <div style="height:0;border-top:3px dashed #8FB3A5;margin:22px 0 14px"></div><div style="margin:0 0 6px;padding:7px 10px;background:#DDEBE6;border-left:6px solid var(--pri);border-radius:6px;font-weight:700;font-size:16px;color:var(--pri)">② 準備器具（技士 ${nt1} 項、小老師 ${tl.length-nt1} 項${Array.isArray(e.tools)?'・已調整':''}）</div>${WHO.map(([w,l])=>toolGroup(i,w,l)).join('')}
       <div style="height:0;border-top:3px dashed #8FB3A5;margin:22px 0 14px"></div><button class="okbox ${ok?'on':''}" data-a="okEntry" data-i="${i}"><b>${ok?'☑':'☐'}</b> ${ok?'已確認，重量和器具都沒問題（再點一下取消）':'我看完了，重量和器具都沒問題'}</button>
-      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap" class="bigbtns">${S.entries.some((x,j)=>j!==i&&x.pid===e.pid)?`<button class="btn sm ghost" data-a="applyAll" data-i="${i}">套用到其他同產品的課（材料和器具）</button>`:''}<button class="btn sm ${S.hist[e.pid]?'':'ghost'}" data-a="histOpen" data-i="${i}">${S.hist[e.pid]?'以前改過，叫出來沿用':'叫出以前的紀錄'}</button><button class="btn sm ghost" data-a="resetEntry" data-i="${i}">全部還原成模板</button></div></div>`:''}</div>`;
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap" class="bigbtns"><button class="btn sm ghost" data-a="applyAll" data-i="${i}">套用到其他同產品的課（材料和器具）</button><button class="btn sm ${S.hist[e.pid]?'':'ghost'}" data-a="histOpen" data-i="${i}">${S.hist[e.pid]?'以前改過，叫出來沿用':'叫出以前的紀錄'}</button><button class="btn sm ghost" data-a="resetEntry" data-i="${i}">全部還原成模板</button></div></div>`:''}</div>`;
 }
 function step3(){
   const gs=groups(true);
@@ -1052,11 +1053,20 @@ document.addEventListener('click',async ev=>{
   if(a==='okEntry'){const i=+b.dataset.i,k=eKey(S.entries[i]);if(S.seen.has(k)&&S.seen4.has(k)){S.seen.delete(k);S.seen4.delete(k);}else{S.seen.add(k);S.seen4.add(k);S.open.delete(i);}return render();}
   if(a==='okGroup'){const g=groups(true).find(x=>x.key===b.dataset.g);if(g)g.idx.forEach(i=>{S.seen.add(eKey(S.entries[i]));S.seen4.add(eKey(S.entries[i]));});return render();}
   if(a==='applyAll'){
-    const src=S.entries[+b.dataset.i];let n=0;
-    S.entries.forEach((x,j)=>{if(j===+b.dataset.i||x.pid!==src.pid)return;
+    const si=+b.dataset.i,src=S.entries[si];
+    const cand=sc().map(x=>S.entries.indexOf(x)).filter(j=>j!==si&&S.entries[j].pid===src.pid);
+    S.apx={i:si,cand,sel:new Set(cand)};return render();}
+  if(a==='apxTog'){const j=+b.dataset.j;S.apx.sel.has(j)?S.apx.sel.delete(j):S.apx.sel.add(j);return render();}
+  if(a==='apxAll'){S.apx.sel=new Set(S.apx.cand);return render();}
+  if(a==='apxNone'){S.apx.sel=new Set();return render();}
+  if(a==='apxNo'){S.apx=null;return render();}
+  if(a==='apxGo'){
+    const src=S.entries[S.apx.i];let n=0;
+    S.apx.sel.forEach(j=>{const x=S.entries[j];if(!x||j===S.apx.i||x.pid!==src.pid)return;
       Object.assign(x,{scale:src.scale,yFrom:src.yFrom,yTo:src.yTo,yUnit:src.yUnit,ov:{...src.ov},omit:[...(src.omit||[])],conv:JSON.parse(JSON.stringify(src.conv||{})),extra:(src.extra||[]).map((r,q)=>({...r,id:'x-new'+(q+1)})),tools:Array.isArray(src.tools)?src.tools.map(t=>({...t})):null});
       S.seen.add(eKey(x));S.seen4.add(eKey(x));n++;});
-    S.seen.add(eKey(src));S.seen4.add(eKey(src));S.info=`已把這堂改的材料（倍率、改過的材料、新增和刪掉的材料）和器具，套到其他 ${n} 堂同產品的課。組數、日期、班級不會動。`;return render();}
+    S.seen.add(eKey(src));S.seen4.add(eKey(src));S.apx=null;
+    S.info=`已把這堂的材料（倍率、改過的材料和名稱、新增和刪掉的材料）和器具，套到你選的 ${n} 堂課。組數、日期、班級不會動。`;return render();}
   if(a==='resetEntry'){const e=S.entries[+b.dataset.i];Object.assign(e,{scale:1,yFrom:null,yTo:null,yUnit:'',ov:{},extra:[],omit:[],conv:{},title:'',sets:P(e.pid).dsets,tools:null});return render();}
   if(a==='closePrev'){S.preview='';return render();}
   if(a==='atab'){S.atab=b.dataset.g;return render();}
@@ -2031,6 +2041,16 @@ function histSummary(pid,x){
 }
 function toolsSummary(tools){
   return [['技士','技士備'],['小老師','小老師備']].map(([w,l])=>{const t=(tools||[]).filter(x=>x.who===w&&x.name);return t.length?`${l}：${t.map(x=>x.name+(x.qty?' '+x.qty:'')).join('、')}`:'';}).filter(Boolean);
+}
+function apxModal(){
+  const u=S.apx,e=S.entries[u.i];
+  const body=!u.cand.length
+    ?`<p style="margin:8px 0">目前沒有其他同產品的課可以套用。</p><p class="mut" style="margin:0 0 8px">「${esc(titleOf(e))}」只有這一堂。要套到別堂，請先在進度表或額外材料單把同一個產品排進其他日期或班級。</p><div style="text-align:right;margin-top:10px"><button class="btn" data-a="apxNo">知道了</button></div>`
+    :`<p class="mut" style="margin:0 0 8px">要把「${esc(titleOf(e))}」這一堂的材料（含改過的名稱）和器具，套到哪幾堂？打勾的才會套。組數、日期、班級不會動。</p>
+      <div style="display:flex;gap:8px;margin:0 0 8px"><button class="btn sm ghost" data-a="apxAll">全選</button><button class="btn sm ghost" data-a="apxNone">全不選</button></div>
+      <div style="max-height:50vh;overflow:auto">${u.cand.map(j=>{const x=S.entries[j],on=u.sel.has(j);return `<button class="okbox ${on?'on':''}" style="margin:4px 0" data-a="apxTog" data-j="${j}"><b>${on?'☑':'☐'}</b> ${md(x.date)}　${esc(x.cls||'')}${x.group?'（'+esc(x.group)+'）':''}　${esc(x.course||'')}・${fmt(x.sets)} 組</button>`;}).join('')}</div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px"><button class="btn ghost" data-a="apxNo">取消</button><button class="btn" data-a="apxGo" ${u.sel.size?'':'disabled'}>套用到這 ${u.sel.size} 堂</button></div>`;
+  return `<div class="modal"><div class="mb"><h2 style="margin:0 0 4px">套用到其他同產品的課</h2>${body}</div></div>`;
 }
 function histModal(){
   const u=S.hu,e=S.entries[u.i],tl=false;
