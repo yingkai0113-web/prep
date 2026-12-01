@@ -71,15 +71,20 @@ function curEmail_() {
 /* ---------------- 讀寫試算表 ---------------- */
 var SS_ = null, TRIAL_ = false;
 /* 試用頁面：管理者開了之後，所有人都改用另一份「試用」試算表（複製自正式資料），正式資料完全不動 */
+var TRIAL_BYPASS_ = false;
 function ss_() {
   if (SS_) return SS_;
-  try {
-    var pr = PropertiesService.getScriptProperties(), id = pr.getProperty('TRIAL_ID');
-    if (id && pr.getProperty('TRIAL_ON') === '1') { SS_ = SpreadsheetApp.openById(id); TRIAL_ = true; return SS_; }
-  } catch (e) { TRIAL_ = false; }
+  var pr = null, id = '', on = false;
+  try { pr = PropertiesService.getScriptProperties(); id = pr.getProperty('TRIAL_ID'); on = pr.getProperty('TRIAL_ON') === '1'; } catch (e) { on = false; }
+  if (id && on && !TRIAL_BYPASS_) {
+    var lastErr = null;                                                              // 試用開著的時候，絕對不能偷偷改讀正式資料：讀不到就重試，還是不行就直接報錯
+    for (var k = 0; k < 4; k++) {
+      try { SS_ = SpreadsheetApp.openById(id); TRIAL_ = true; return SS_; } catch (e2) { lastErr = e2; Utilities.sleep(400 * (k + 1)); }
+    }
+    throw new Error('試用資料暫時讀不到（Google 忙線），請重新整理再試一次。');
+  }
   return (SS_ = SpreadsheetApp.getActiveSpreadsheet());
 }
-
 var RT_ = {}, RT_OK_ = { '設定': 1, '使用者': 1, '排課': 1, '教學進度表': 1, '教學進度內容': 1, '應有進度表': 1, '產品': 1, '配方明細': 1, '器具': 1, '自創材料單': 1, '預設材料單修改': 1, '材料單分類指定': 1, '名稱對照': 1 };   // 這幾個分頁：同一次請求讀過就不再重讀，跨請求也用快取（最多 5 分鐘；系統自己寫入時會立刻作廢）
 var RT_VER_ = null, RT_TTL_ = 300, RT_SV_ = null;
 var RT_CATSHEETS_ = { '產品': 1, '配方明細': 1, '器具': 1, '自創材料單': 1, '預設材料單修改': 1, '材料單分類指定': 1 };   // 材料單目錄是由這幾張分頁算出來的
@@ -1985,6 +1990,7 @@ function apiScheduleBulk(rec) {
 /* 試用頁面開關（技士、科主任、管理者）。on = true 開（所有人都改用試用資料）、false 關（回到正式資料）；
  * reset = true 重新從正式資料複製一份新的試用資料。正式資料永遠不會被動到。 */
 function apiTrialSet(on, mode) {
+  TRIAL_BYPASS_ = true; SS_ = null; TRIAL_ = false;                                     // 開關本身一定走正式資料，這樣試用資料壞掉也關得掉
   requireStaff_();
   mode = mode === 'blank' ? 'blank' : (mode === 'copy' || mode === true ? 'copy' : '');
   var pr = PropertiesService.getScriptProperties(), id = pr.getProperty('TRIAL_ID');
