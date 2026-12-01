@@ -2007,6 +2007,58 @@ function apiTrialSet(on, mode) {
   } finally { lock.releaseLock(); }
   return { ok: true, trial: !!on };
 }
+/* 試用頁面專用：幫目前登入的人隨機產生一批模擬資料（這學期的課 + 上學期改過材料的課），讓每個按鍵都有東西可以按。
+ * 只能在試用頁面開著的時候用；已有的課不會被刪。正式資料不會被動到。 */
+function apiTrialSeed() {
+  var me = requireStaff_(); ss_();
+  if (!TRIAL_) throw new Error('只有在「試用頁面」開著的時候，才能產生模擬資料。');
+  var cat = loadCatalog_(), term = setting_('目前學年學期', ''), m = /^(\d+)-(\d)$/.exec(term);
+  if (!m) throw new Error('抓不到目前的學年學期。');
+  var pterm = m[2] === '2' ? m[1] + '-1' : (Number(m[1]) - 1) + '-2';
+  var pids = Object.keys(cat.products).filter(function (id) { return (cat.items[id] || []).some(function (it) { return !it.kind && it.per !== null; }); });
+  if (!pids.length) throw new Error('目錄裡沒有可用的產品。');
+  var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+  var shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  var day = function (off) {
+    var d = new Date(Date.now() + off * 86400000);
+    while (d.getDay() === 0 || d.getDay() === 6) d = new Date(d.getTime() + 86400000);
+    return Utilities.formatDate(d, TZ, 'yyyy-MM-dd');
+  };
+  var dept = '日間部', clsList = (cat.classes && cat.classes[dept]) || [];
+  if (!clsList.length) { dept = '夜間部'; clsList = (cat.classes && cat.classes[dept]) || []; }
+  if (!clsList.length) throw new Error('班級清單是空的。');
+  var chosen = shuffle(pids).slice(0, 8), cur = [], past = [], mk = function (pid, date, cls, custom) {
+    var prod = cat.products[pid], items = (cat.items[pid] || []).filter(function (it) { return !it.kind && it.per !== null; });
+    var e = { id: Utilities.getUuid().slice(0, 8), pid: pid, date: date, dept: dept, cls: cls, course: prod.course || '食品加工', sets: 2 + Math.floor(Math.random() * 6),
+              scale: 1, yFrom: null, yTo: null, yUnit: '', ov: {}, tools: null, extra: [], omit: [], title: '', conv: {}, sid: '', group: '', draft: false, pending: null };
+    if (custom) {
+      var its = shuffle(items);
+      if (its[0]) e.ov[its[0].id] = Math.round(its[0].per * (0.6 + Math.random() * 0.9) * 10) / 10;
+      if (its[1]) e.ov[its[1].id] = Math.round(its[1].per * (0.6 + Math.random() * 0.9) * 10) / 10;
+      if (its[2] && Math.random() < 0.6) e.omit = [its[2].id];
+      if (its[3] && Math.random() < 0.6) e.conv['n:' + its[3].id] = { mode: 'name', name: '（模擬）' + its[3].raw };
+      if (Math.random() < 0.8) e.extra = [{ raw: pick(['模擬加料：葡萄乾', '模擬加料：鮮奶', '模擬加料：玉米粒']), per: Math.round(20 + Math.random() * 80), total: null, unit: 'g', kind: '', note: '' }];
+      if (Math.random() < 0.5) e.scale = pick([0.5, 0.75, 1.25, 1.5]);
+      var tl = (cat.tools && cat.tools[pid]) || [];
+      e.tools = tl.map(function (t) { return { who: t.who, name: t.name, qty: t.qty }; });
+      e.tools.push({ who: pick(['技士', '實習股長']), name: '模擬器具：' + pick(['不鏽鋼盆', '刮板', '量杯', '烤盤紙']), qty: pick(['1個', '2個', '3個']) });
+      if (e.tools.length > 2 && Math.random() < 0.6) e.tools.splice(0, 1);
+    }
+    return e;
+  };
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    chosen.forEach(function (pid, i) {
+      cur.push(mk(pid, day(i * 2 + Math.floor(Math.random() * 3)), pick(clsList), false));
+      past.push(mk(pid, day(-120 - i * 9), pick(clsList), true));
+    });
+    var mine = readPlans_().filter(function (e) { return e.teacher === me.email; });
+    var keep = function (t) { return mine.filter(function (e) { return e.term === t; }); };
+    writePlans_(me.email, term, keep(term).concat(cur));
+    writePlans_(me.email, pterm, keep(pterm).concat(past));
+  } finally { lock.releaseLock(); }
+  return { ok: true, term: term, pterm: pterm, n: cur.length + past.length };
+}
 /* 量一下各分頁讀取要多久（找哪裡慢）。只有技士、科主任、管理者能呼叫。 */
 function apiProfile() {
   requireAdmin_();
