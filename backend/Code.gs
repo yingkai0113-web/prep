@@ -2066,8 +2066,14 @@ function apiTrialSeed() {
     var keep = function (t) { return mine.filter(function (e) { return e.term === t; }); };
     writePlans_(me.email, term, keep(term).concat(cur));
     writePlans_(me.email, pterm, keep(pterm).concat(past));
+    var tch = readTable_('使用者').filter(function (u) { return normRole_(u['角色']) === '老師'; }).map(function (u) { return str_(u['信箱']).toLowerCase().trim(); }).filter(Boolean);   // 每門課隨機指派 1～2 位授課老師（你自己也放進去，進度表才看得到）
+    if (tch.indexOf(me.email) < 0) tch.push(me.email);
+    var reqs = requiredAll_().map(function (r) { r.teachers = shuffle(tch).slice(0, 1 + Math.floor(Math.random() * 2)); if (r.teachers.indexOf(me.email) < 0 && Math.random() < 0.5) r.teachers.push(me.email); r.classes = r.classes.map(function (c) { var o = { cls: c.cls, days: c.days }; if (c.wd !== undefined) o.wd = c.wd; return o; }); return r; });
+    writeRequired_(reqs, me.email);
+    rtClear_(['應有進度表']);
   } finally { lock.releaseLock(); }
-  return { ok: true, term: term, pterm: pterm, n: cur.length + past.length };
+  try { ensureTables_(); requiredForTerm_(term).forEach(function (r) { if (!r.skip) applyReqTeachers_(r); }); } catch (e4) {}
+  return { ok: true, term: term, pterm: pterm, n: cur.length + past.length, teachers: tch.length };
 }
 /* 量一下各分頁讀取要多久（找哪裡慢）。只有技士、科主任、管理者能呼叫。 */
 function apiProfile() {

@@ -839,7 +839,7 @@ function termBlockHTML(){
   return `<div class="adm"><b>學年學期：${esc(S.term)}</b><p class="mut" style="margin:4px 0 8px">換學期時在這裡切換。老師打開來是新學期的空白排課，舊學期排過的課都還留著。</p>
     <div class="tctl" style="margin:0"><select class="in" id="termSel" style="width:auto" aria-label="切換到哪個學期">${termOpts.map((t,i)=>`<option${i===1?' selected':''}>${t}</option>`).join('')}</select>
     ${S.confirmTerm?`<button class="btn danger" data-a="termGo">確定切換到 ${esc(S.confirmTerm)}</button><button class="btn ghost" data-a="termCancel">取消</button>`:'<button class="btn" data-a="termAsk">切換</button>'}</div>
-    <div style="margin-top:12px;padding-top:10px;border-top:1px solid #ddd"><b>試用頁面</b><p class="mut" style="margin:4px 0 8px">${S.trial?'<b style="color:#E8590C">目前所有人都在試用頁面。</b>這裡的資料是從正式資料複製來的，怎麼改、刪都不會動到正式資料。按「產生隨機模擬資料」，會幫你排好幾堂課，也會有「上學期改過材料」的紀錄，每個按鍵都可以試。':'切換成試用頁面後，<b>所有人（包含老師）</b>都會跟著看到試用資料，你可以選要「有資料（複製目前的正式資料）」還是「空白」，放心測試；正式資料完全不會被動到。測完切回來就好。'}</p>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid #ddd"><b>試用頁面</b><p class="mut" style="margin:4px 0 8px">${S.trial?'<b style="color:#E8590C">目前所有人都在試用頁面。</b>這裡的資料是從正式資料複製來的，怎麼改、刪都不會動到正式資料。按「產生隨機模擬資料」，會幫你排好幾堂課、有「上學期改過材料」的紀錄，也會把老師隨機指派到每一門課的進度表，每個按鍵都可以試。':'切換成試用頁面後，<b>所有人（包含老師）</b>都會跟著看到試用資料，你可以選要「有資料（複製目前的正式資料）」還是「空白」，放心測試；正式資料完全不會被動到。測完切回來就好。'}</p>
     <div class="tctl" style="margin:0">${S.trial?`<button class="btn" data-a="trialSeed">產生隨機模擬資料</button><button class="btn" data-a="trialOff">回到正式資料</button>${S.trialAsk==='reset'?'<button class="btn danger" data-a="trialResetCopy">換成最新的正式資料</button><button class="btn danger" data-a="trialResetBlank">換成空白</button><button class="btn ghost" data-a="trialCancel">取消</button>':'<button class="btn ghost" data-a="trialResetAsk">重新建立試用資料</button>'}`:(S.trialAsk==='on'?'<button class="btn" data-a="trialOnCopy">有資料（複製目前的正式資料）</button><button class="btn" data-a="trialOnBlank">空白（只留材料單和使用者名單；進度表指定的授課老師清空）</button><button class="btn ghost" data-a="trialCancel">取消</button>':'<button class="btn" data-a="trialOnAsk">切換成試用頁面</button>')}</div></div></div>`;
 }
 function switchHTML(){
@@ -1442,7 +1442,7 @@ document.addEventListener('click',async ev=>{
     catch(e){S.err=e.message;}
     return loadRange();}
   if(a==='trialSeed'){S.busy='產生模擬資料中…';S.busyA='trial';render();
-    try{const r=await run('apiTrialSeed');try{localStorage.removeItem('prep_cache');}catch(e){}alert('已產生 '+r.n+' 堂模擬課（'+r.term+' 和 '+r.pterm+'）。上學期的課有改過材料和器具，到「確認重量及器具」按「叫出以前的紀錄」就看得到。');location.reload();return;}catch(e){S.err=e.message;}
+    try{const r=await run('apiTrialSeed');try{localStorage.removeItem('prep_cache');}catch(e){}await boot();S.view='extra';S.busy='';S.busyA='';S.info='已產生 '+r.n+' 堂模擬課（'+r.term+' 和 '+r.pterm+'）。這裡的課是「額外材料單」，在這裡往下走到「確認重量及器具」，每個產品都能按「叫出以前的紀錄」（上學期有改過材料和器具）。';return render();}catch(e){S.err=e.message;}
     S.busy='';S.busyA='';return render();}
   if(a==='trialOnAsk'){S.trialAsk='on';return render();}
   if(a==='trialResetAsk'){S.trialAsk='reset';return render();}
