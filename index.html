@@ -2206,7 +2206,17 @@ function schedHTML(){
   <select class="in" style="width:100%;margin-bottom:8px;font-weight:700" data-k="scTabSel" aria-label="哪一門課的進度表">${list.map(x=>`<option value="${esc(x.id)}" ${x.id===t.id?'selected':''}>${x.canEdit&&d.tables.some(y=>!y.canEdit)?'★ 我的｜':''}${esc(x.title||x.course)}（${x.classes.map(c=>esc(c.cls)).join('、')}）</option>`).join('')}</select>
   ${t.canEdit&&d.tables.some(y=>!y.canEdit)?'<div style="margin:0 0 8px"><span class="tg">★ 這是我的進度表</span></div>':''}
   ${!t.canEdit&&!S.asT?'<div class="err" style="margin:0 0 8px">這張進度表你不是授課老師，只能看，不能編輯。（要編輯：到「每學期要有哪些進度表」把自己加成這門課的授課老師）</div>':''}
-  <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 10px"><span style="font-size:16px"><b>授課老師</b>　${(t.teachers&&t.teachers.length)?t.teachers.map(uName).map(esc).join('、'):(d.canConfig?'<span style="color:var(--err)">還沒指定（老師看不到這張）</span>':'')}</span><span><button class="btn sm ghost" data-a="hOpen">叫出以前的進度表</button> ${isAth(t)||t.ext?`<button class="btn sm${isAth(t)&&!t.ext?'':' ghost'}" data-a="scExtra">${isAth(t)?'📅 選訓練日期範圍':'修改寒暑假的週'}</button> `:''}<button class="btn sm ghost" data-a="scRefresh">重新整理</button> <button class="btn sm" data-a="pOpen">匯出列印進度表</button></span></div>
+  <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 10px"><span style="display:flex;gap:8px;flex-wrap:wrap;align-items:stretch">${(()=>{
+    const pm=pendMap(),lst=[];
+    d.cells.forEach(c=>{if(c.tableId===t.id&&!pm[pkey(t.id,c.week,c.cls,c.day)])lst.push([c.cls,c.cell]);});
+    Object.values(pm).forEach(p=>{if(p.tid===t.id)lst.push([p.cls,p.cell]);});
+    const who=cl=>{const o=[];lst.forEach(([c,x])=>{if(c===cl&&x&&x.kind==='lesson')(x.groups||[]).forEach(g=>{if(g.teacher&&!o.includes(g.teacher))o.push(g.teacher);});});return o;};
+    const all=(t.teachers||[]).map(uName);
+    if(!all.length&&!d.canConfig)return '';
+    if(!all.length)return '<span style="color:var(--err)">還沒指定授課老師（老師看不到這張）</span>';
+    return t.classes.map(c=>{const w=who(c.cls).map(uName);const nm=(w.length?w:[]).map(esc).join('、')||'<span style="color:#8a9a92">還沒排</span>';
+      return `<span style="display:inline-flex;align-items:center;gap:8px;background:#F1F7F3;border:1px solid #CFE3D8;border-radius:10px;padding:6px 12px"><span style="background:#1F6B54;color:#fff;border-radius:6px;padding:2px 9px;font-size:14px;letter-spacing:1px">${esc(c.cls)}</span><span style="font-size:13px;color:#5b6b63">授課老師</span><b style="font-size:16px;color:#173d31">${nm}</b></span>`;}).join('');
+  })()}</span><span><button class="btn sm ghost" data-a="hOpen">叫出以前的進度表</button> ${isAth(t)||t.ext?`<button class="btn sm${isAth(t)&&!t.ext?'':' ghost'}" data-a="scExtra">${isAth(t)?'📅 選訓練日期範圍':'修改寒暑假的週'}</button> `:''}<button class="btn sm ghost" data-a="scRefresh">重新整理</button> <button class="btn sm" data-a="pOpen">匯出列印進度表</button></span></div>
   <p class="sub help" style="margin:0 0 6px"><span><span class="mut">（${devEff()==='phone'?'長按格子再拖曳':'按住左鍵在格子上拖曳'}框起一塊，可複製、移動或互換；點空白處取消。${devEff()==='pc'?' 快捷鍵：Ctrl+Z 復原、Ctrl+Y 取消復原、Ctrl+S 儲存；框起來後 Delete 刪除、Ctrl+C 複製、Ctrl+V 貼上、Esc 取消。':''}）</span> <span class="tg" style="background:#FFF6D0">黃色或橘框</span>是你開單的，同一班有兩位以上老師時每位老師一種底色，灰色是放假、考前複習等不排實習的。</span></p>`;
   const tw=tWeeks(t),hasVac=tw.some(w=>w.vac)&&!isAth(t),wf=isAth(t)?'all':(S.sc.wf||'all');
   const filt=hasVac?`<div class="seg" role="group" aria-label="看哪些週" style="margin:0 0 8px">${[['all','全部'],['sem','只看學期'],['vac','只看寒暑假']].map(([v,n])=>`<button data-a="scWf" data-v="${v}" class="${wf===v?'on':''}">${n}</button>`).join('')}</div>`:'';
