@@ -368,6 +368,7 @@ function render(){
   document.body.classList.toggle('phone',devEff()==='phone');
   $('#app').innerHTML=h;
   if(S.sc&&S.sc.box)applyBox();
+  updUndoBtn();
   try{if(S.user&&!S.asT)sessionStorage.setItem('prep_loc',JSON.stringify({em:S.user.email,trial:!!S.trial,view:S.view,step:S.step,sstep:S.sstep,estep:S.estep,tab:S.sc&&S.sc.tab}));}catch(e){}
   $$(KS).forEach((e,i)=>{if(keep[i])e.scrollTop=keep[i];});
   if(locked()&&(S.view==='extra'||(S.view==='sched'&&S.step>=3)))$$('#app .in, #app input[type=radio]').forEach(x=>{x.disabled=true;});
@@ -1223,6 +1224,7 @@ document.addEventListener('click',async ev=>{
     try{const r=await commitSched();if(!r.conflicts)S.info=`已儲存（${r.saved} 格）。排給老師的材料單，現在才會出現在他們的「確認重量」。`;}catch(er){S.err=er.message;}
     S.busy='';return render();}
   if(a==='scUndo')return scUndo();
+  if(a==='entUndo')return entUndo();
   if(a==='scDiscard'){S.sc.undo=[];S.sc.pend={};S.info='已放棄還沒儲存的修改。';return render();}
   if(a==='scRefresh'){await quietSched();S.info=pendCount()?'已更新。你還沒儲存的修改還在；如果別人改了同一格，儲存時會提醒你。':'已更新成最新的進度表。';return render();}
   if(a==='scConfYes'||a==='scConfNo'){
@@ -1952,6 +1954,27 @@ const pendMap=()=>S.sc.pend||(S.sc.pend={});
 const pendCount=()=>Object.keys(pendMap()).length;
 const serverCell=(tid,w,cl,day)=>S.sc.data.cells.find(c=>c.tableId===tid&&c.week===w&&c.cls===cl&&(c.day||0)===(day||0))||null;
 const schedCell=(tid,w,cl,day)=>{const p=pendMap()[pkey(tid,w,cl,day)];if(p)return p.cell;const x=serverCell(tid,w,cl,day);return x?x.cell:null;};
+let ENT_LAST=null,ENT_U=[],entT=0;
+const entSnap=()=>JSON.stringify(S.entries||[]);
+const entUndoOn=()=>ENT_U.length&&((S.view==='sched'&&S.step===3)||(S.view==='extra'&&(S.step===2||S.step===3)))&&!S.ed&&!S.sc.cellEd;
+function updUndoBtn(){
+  const old=document.getElementById('entUndo');if(old)old.remove();
+  if(!entUndoOn())return;
+  const bar=$('.bar > div');if(!bar)return;
+  const b=document.createElement('button');b.id='entUndo';b.className='btn ghost';b.dataset.a='entUndo';b.style.marginRight='8px';b.textContent='↶ 復原上一步';
+  bar.insertBefore(b,bar.querySelector('button'));
+}
+function entWatch(){
+  clearTimeout(entT);
+  entT=setTimeout(()=>{if(!S.entries)return;const c=entSnap();if(ENT_LAST===null){ENT_LAST=c;return;}
+    if(c!==ENT_LAST){ENT_U.push(ENT_LAST);if(ENT_U.length>40)ENT_U.shift();ENT_LAST=c;updUndoBtn();}},700);
+}
+['input','change','click'].forEach(t=>document.addEventListener(t,entWatch,true));
+function entUndo(){
+  if(!ENT_U.length)return;const x=ENT_U.pop();
+  S.entries=JSON.parse(x);ENT_LAST=x;S.sel=new Set(S.entries.map(e=>K(e.dept,e.course,e.pid)));S.info='已復原上一個動作。';render();
+}
+document.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&ev.key.toLowerCase()==='z'&&entUndoOn()&&!/^(INPUT|TEXTAREA|SELECT)$/.test((ev.target||{}).tagName||'')){ev.preventDefault();entUndo();}});
 function scUndo(){const u=S.sc.undo||[];if(!u.length)return;S.sc.pend=JSON.parse(u.pop());S.sc.box=null;S.sc.boxClip=null;S.sc.clip=null;S.info='已復原上一個動作。';render();}
 function stageCell(tid,w,cl,day,cell){
   if(!S.sc.snapTick){S.sc.snapTick=1;setTimeout(()=>{S.sc.snapTick=0;},0);(S.sc.undo=S.sc.undo||[]).push(JSON.stringify(S.sc.pend||{}));if(S.sc.undo.length>40)S.sc.undo.shift();}   // 同一個動作改好幾格，只記一次，「復原」才會整個動作一起退回
@@ -2496,7 +2519,7 @@ function applyBoot(d,first){
   refreshStd();S.adminUrl=d.adminUrl||'';S.accepting=(d.openMe===undefined?d.open:d.openMe)!==false;S.openG=d.open!==false;S.openList=d.openList||[];S.openNote=d.openNote||'';
   S.extraOpen=d.extraOpen===true;S.extraNote=d.extraNote||'';
   if(!first&&dirty())return;                       // 已經動手改了就不要蓋掉
-  S.entries=d.entries.map(norm);S.hist=d.hist||{};S.sel=new Set(S.entries.map(e=>K(e.dept,e.course,e.pid)));S.savedSig=sigOf(S.entries);S.sentAt=S.entries.map(e=>e.updated).filter(Boolean).sort().pop()||'';seedSeen();
+  S.entries=d.entries.map(norm);S.hist=d.hist||{};S.sel=new Set(S.entries.map(e=>K(e.dept,e.course,e.pid)));S.savedSig=sigOf(S.entries);S.sentAt=S.entries.map(e=>e.updated).filter(Boolean).sort().pop()||'';seedSeen();ENT_U=[];ENT_LAST=entSnap();
   if(!first)return;
   S.dept=(S.entries[0]&&S.entries[0].dept)||'日間部';S.course=(S.entries[0]&&S.entries[0].course)||(S.courses[S.dept]||[])[0]||'';
   const t0=today(),w0=weekStart(t0);S.rgFrom=w0;S.rgTo=addDays(w0,6);
