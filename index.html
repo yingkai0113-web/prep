@@ -349,9 +349,10 @@ function render(){
   if(S.ed)h+=editorHTML();
   h+=`<datalist id="toollist">${[...new Set(Object.values(S.cat.tools).flat().map(t=>t.name))].sort().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
   h+=`<datalist id="stdlist">${S.stdNames.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
-  const sc=$('.modal .mb'),top=sc?sc.scrollTop:0;
+  // 重畫時保留彈出視窗裡每個捲動區的位置（勾選清單時不會跳回最上面）
+  const KS='.modal .mb, .modal [style*="overflow:auto"], .modal [style*="overflow-y:auto"]',keep=$(KS).map(e=>e.scrollTop);
   $('#app').innerHTML=h;
-  const m=$('.modal .mb');if(m&&top)m.scrollTop=top;
+  $(KS).forEach((e,i)=>{if(keep[i])e.scrollTop=keep[i];});
   if(locked()&&(S.view==='extra'||(S.view==='sched'&&S.step>=3)))$$('#app .in, #app input[type=radio]').forEach(x=>{x.disabled=true;});
 }
 /* 「額外材料單」：不在教學進度表裡的臨時材料單（例如活動）。平常關閉，技士開放了老師才能送；跟教學進度表完全分開（自己的步驟、自己的匯出） */
