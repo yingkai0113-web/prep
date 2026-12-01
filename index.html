@@ -97,6 +97,10 @@ h2{font-size:20px;margin:0 0 4px}
 .sgrid td.bx{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.16) 0 6px,transparent 6px 12px) !important;box-shadow:inset 0 var(--t,0) 0 #111,inset 0 calc(-1*var(--b,0)) 0 #111,inset var(--l,0) 0 0 #111,inset calc(-1*var(--r,0)) 0 0 #111 !important}
 .sgrid td.bxT{--t:3px}.sgrid td.bxB{--b:3px}.sgrid td.bxL{--l:3px}.sgrid td.bxR{--r:3px}
 .sgrid td.bxc{background-image:repeating-linear-gradient(135deg,rgba(123,44,191,.30) 0 6px,transparent 6px 12px) !important;box-shadow:inset 0 var(--t,0) 0 #7B2CBF,inset 0 calc(-1*var(--b,0)) 0 #7B2CBF,inset var(--l,0) 0 0 #7B2CBF,inset calc(-1*var(--r,0)) 0 0 #7B2CBF !important}
+.sgrid td.bxd{background-image:repeating-linear-gradient(45deg,rgba(27,127,75,.30) 0 6px,transparent 6px 12px) !important;box-shadow:inset 0 var(--dt,0) 0 #1B7F4B,inset 0 calc(-1*var(--db,0)) 0 #1B7F4B,inset var(--dl,0) 0 0 #1B7F4B,inset calc(-1*var(--dr,0)) 0 0 #1B7F4B !important}
+.sgrid td.bxdT{--dt:4px}.sgrid td.bxdB{--db:4px}.sgrid td.bxdL{--dl:4px}.sgrid td.bxdR{--dr:4px}
+#bxtip{position:fixed;z-index:80;pointer-events:none;background:#1B7F4B;color:#fff;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:700;box-shadow:0 3px 12px rgba(0,0,0,.35);max-width:260px}
+#bxtip.bad{background:#C62828}
 .sgrid td.sc{position:relative}.sgrid button.cp{position:absolute;top:1px;right:1px;border:0;background:rgba(255,255,255,.75);color:var(--pri);font-size:13px;line-height:1;padding:2px 4px;border-radius:5px;cursor:pointer}.sgrid td.pd{box-shadow:inset 0 0 0 2px #E39B2B}.sgrid.pm td.sc{outline:1px dashed var(--pri);outline-offset:-2px}
 .sgrid button.sw{border:1px dashed var(--pri);background:#fff;color:var(--pri);border-radius:8px;font-size:11px;padding:3px 6px;cursor:pointer}
 .gwrap{margin:0 0 14px}
@@ -1612,6 +1616,25 @@ function BXG(){
   return {rows,cols:t?t.classes.map(c=>c.cls):[]};
 }
 const bxPos=(g,td)=>({r:g.rows.findIndex(x=>x.w===+td.dataset.w&&x.d===(+td.dataset.d||0)),c:g.cols.indexOf(td.dataset.cl)});
+function clearTarget(){$$('.sgrid td.sc').forEach(td=>td.classList.remove('bxd','bxdT','bxdB','bxdL','bxdR'));const t=document.getElementById('bxtip');if(t)t.remove();}
+/* 拖著框框的時候：目標位置用綠色斜線標出來，旁邊的小標籤說明放開會怎樣 */
+function showTarget(dr,dc,ev){
+  clearTarget();
+  const b=S.sc.box,g=BXG(),t=schedTable(S.sc.tab);if(!b||!t)return;
+  const rk=[],ck=[];let bad=false;
+  b.rows.forEach(r=>{const ri=g.rows.findIndex(x=>x.w===r.w&&x.d===r.d),tr=g.rows[ri+dr];if(!tr)bad=true;else rk.push(tr.w+'|'+tr.d);});
+  b.cols.forEach(cl=>{const tc=g.cols[g.cols.indexOf(cl)+dc];if(!tc)bad=true;else ck.push(tc);});
+  let over=0,from=new Set();b.rows.forEach(r=>b.cols.forEach(cl=>from.add(r.w+'|'+r.d+'|'+cl)));
+  if(!bad){
+    $$(BXSEL).forEach(td=>{
+      const ri=rk.indexOf(td.dataset.w+'|'+(+td.dataset.d||0)),ci=ck.indexOf(td.dataset.cl);if(ri<0||ci<0)return;
+      td.classList.add('bxd');if(ri===0)td.classList.add('bxdT');if(ri===rk.length-1)td.classList.add('bxdB');if(ci===0)td.classList.add('bxdL');if(ci===ck.length-1)td.classList.add('bxdR');});
+    rk.forEach(k=>{const f=k.split('|');ck.forEach(cl=>{if(!from.has(k+'|'+cl)&&schedCell(t.id,+f[0],cl,+f[1]))over++;});});
+  }
+  const tip=document.createElement('div');tip.id='bxtip';if(bad)tip.className='bad';
+  tip.textContent=bad?'超出進度表範圍，放開不會有動作':(over?`放這裡：${over} 格原本有內容，放開後選「移動」會換掉、或選「互換」`:'放這裡（空的）：放開後選「移動」或「互換」');
+  tip.style.left=Math.min(ev.clientX+16,innerWidth-280)+'px';tip.style.top=(ev.clientY+16)+'px';document.body.appendChild(tip);
+}
 function applyBox(){
   $$('.sgrid td.sc').forEach(td=>td.classList.remove('bx','bxT','bxB','bxL','bxR','bxc'));
   const b=S.sc&&S.sc.box;if(!b||b.tid!==S.sc.tab)return;
@@ -1641,10 +1664,10 @@ document.addEventListener('mousemove',ev=>{
   if(BXD.mode==='sel'){
     const g=BXD.g,r1=Math.min(BXD.r0,r),r2=Math.max(BXD.r0,r),c1=Math.min(BXD.c0,c),c2=Math.max(BXD.c0,c);
     S.sc.box={tid:S.sc.tab,rows:g.rows.slice(r1,r2+1),cols:g.cols.slice(c1,c2+1)};applyBox();
-  }else document.body.style.cursor='grabbing';
+  }else{document.body.style.cursor='grabbing';showTarget(r-BXD.r0,c-BXD.c0,ev);}
 });
 document.addEventListener('mouseup',()=>{
-  if(!BXD)return;const d=BXD;BXD=null;document.body.style.cursor='';
+  if(!BXD)return;const d=BXD;BXD=null;document.body.style.cursor='';clearTarget();
   if(!d.moved)return;
   BXSUP=Date.now();
   if(d.mode==='sel')return render();
