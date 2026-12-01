@@ -2034,7 +2034,7 @@ function histSummary(pid,x){
   if(x.title)out.push('產品名稱：'+x.title);
   if(x.scale&&x.scale!==1)out.push(`份量 ×${fmt(x.scale)}${x.yFrom&&x.yTo?`（每組 ${fmt(x.yFrom)} → ${fmt(x.yTo)}${x.yUnit||''}）`:''}`);
   Object.keys(x.ov||{}).forEach(id=>{const it=by(id);if(it)out.push(`${it.raw} 改成 ${fmt(x.ov[id])}${it.unit||''}`);});
-  Object.keys(x.conv||{}).forEach(id=>{const it=by(id),c=x.conv[id];if(it)out.push(`${it.raw} 改成 ${c.mode==='text'?c.text:fmt(c.mode==='per'?c.per:c.total)+(c.unit||'')}`);});
+  Object.keys(x.conv||{}).forEach(id=>{if(id.startsWith('n:')){const n=by(id.slice(2));if(n&&x.conv[id].name)out.push(`材料名稱：${n.raw} 改成 ${x.conv[id].name}`);return;}const it=by(id),c=x.conv[id];if(it)out.push(`${it.raw} 改成 ${c.mode==='text'?c.text:fmt(c.mode==='per'?c.per:c.total)+(c.unit||'')}`);});
   (x.extra||[]).forEach(r=>out.push('另加：'+r.raw));
   (x.omit||[]).forEach(id=>{const it=by(id);if(it)out.push('刪掉：'+it.raw);});
   return out;
