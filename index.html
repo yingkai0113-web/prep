@@ -1652,16 +1652,27 @@ function applyBox(){
     if(ri===0)td.classList.add('bxT');if(ri===rk.length-1)td.classList.add('bxB');if(ci===0)td.classList.add('bxL');if(ci===b.cols.length-1)td.classList.add('bxR');});
 }
 let BXD=null,BXSUP=0;
+let BXP=null;
+function bxStart(x,y,td){
+  const g=BXG(),p=bxPos(g,td);if(p.r<0||p.c<0)return false;
+  const b=S.sc.box,inBox=!!(b&&b.tid===S.sc.tab&&b.rows.some(q=>q.w===g.rows[p.r].w&&q.d===g.rows[p.r].d)&&b.cols.includes(g.cols[p.c]));
+  BXD={g,r0:p.r,c0:p.c,x,y,moved:false,mode:inBox?'move':'sel',cur:{r:p.r,c:p.c}};return true;
+}
 document.addEventListener('pointerdown',ev=>{
   if(ev.button!==0||!S.sc||S.view!=='sched'||S.sc.cellEd||S.sc.clip||S.sc.boxClip||locked())return;
-  if(ev.pointerType==='touch'&&!S.sc.bxMode)return;
   const td=ev.target.closest&&ev.target.closest(BXSEL);if(!td||ev.target.closest('button'))return;
-  const g=BXG(),p=bxPos(g,td);if(p.r<0||p.c<0)return;
-  const b=S.sc.box,inBox=!!(b&&b.tid===S.sc.tab&&b.rows.some(x=>x.w===g.rows[p.r].w&&x.d===g.rows[p.r].d)&&b.cols.includes(g.cols[p.c]));
-  BXD={g,r0:p.r,c0:p.c,x:ev.clientX,y:ev.clientY,moved:false,mode:inBox?'move':'sel',cur:{r:p.r,c:p.c}};
+  if(ev.pointerType==='touch'){                                   // 手指：長按一下再拖才是框選，直接滑就是捲動頁面
+    clearTimeout(BXP&&BXP.t);const x=ev.clientX,y=ev.clientY;
+    BXP={x,y,t:setTimeout(()=>{if(BXP&&bxStart(x,y,td)){BXP.on=true;if(navigator.vibrate)navigator.vibrate(30);td.style.outline='3px solid #333';}},350)};
+    return;
+  }
+  if(!bxStart(ev.clientX,ev.clientY,td))return;
   ev.preventDefault();
 });
+document.addEventListener('touchmove',ev=>{if(BXD&&BXP&&BXP.on&&ev.cancelable)ev.preventDefault();},{passive:false});
+document.addEventListener('contextmenu',ev=>{if(BXP)ev.preventDefault();});
 document.addEventListener('pointermove',ev=>{
+  if(BXP&&!BXP.on&&Math.abs(ev.clientX-BXP.x)+Math.abs(ev.clientY-BXP.y)>10){clearTimeout(BXP.t);BXP=null;}
   if(!BXD)return;
   const el=document.elementFromPoint(ev.clientX,ev.clientY),td=el&&el.closest&&el.closest(BXSEL);
   let r=BXD.cur.r,c=BXD.cur.c;
@@ -1675,6 +1686,7 @@ document.addEventListener('pointermove',ev=>{
   }else{document.body.style.cursor='grabbing';showTarget(r-BXD.r0,c-BXD.c0,ev);}
 });
 const bxUp=()=>{
+  if(BXP){clearTimeout(BXP.t);const was=BXP.on;BXP=null;if(was)$$(BXSEL).forEach(t=>t.style.outline='');}
   if(!BXD)return;const d=BXD;BXD=null;document.body.style.cursor='';clearTarget();
   if(!d.moved)return;
   BXSUP=Date.now();
@@ -1686,7 +1698,7 @@ const bxUp=()=>{
   if(!over)return boxMoveSwap(false,dr,dc);
   S.sc.boxAsk={dr,dc};render();
 };
-document.addEventListener('pointerup',bxUp);document.addEventListener('pointercancel',()=>{BXD=null;document.body.style.cursor='';clearTarget();});
+document.addEventListener('pointerup',bxUp);document.addEventListener('pointercancel',()=>{if(BXP){clearTimeout(BXP.t);BXP=null;}BXD=null;document.body.style.cursor='';clearTarget();});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&S.sc&&(S.sc.box||S.sc.boxClip)&&!S.sc.boxAsk&&!S.sc.boxConf&&!S.sc.boxDel&&!S.sc.cellEd){S.sc.box=null;S.sc.boxClip=null;render();}});
 document.addEventListener('click',ev=>{
   if(Date.now()-BXSUP<400){ev.stopPropagation();ev.preventDefault();BXSUP=0;return;}
@@ -2081,7 +2093,7 @@ function gridHTML(t,H){
     });
   });
   const many=!H&&t.classes.length*gN>4,ncol=t.classes.length*gN;
-  return `<div class="sgw"><table class="sgrid ${S.sc.clip&&S.sc.clip.tid===t.id?'pm':''} ${S.sc.bxMode?'bxm':''}" ${many?`style="width:${Math.round(62+(perDay?74:0)+ncol*(gN>1?72:92))}px;max-width:none"`:''}><colgroup><col style="width:3.9em">${perDay?'<col style="width:4.6em">':''}${many?Array(ncol).fill(`<col style="width:${gN>1?72:92}px">`).join(''):''}</colgroup><thead><tr><th rowspan="${gN>1?2:1}">週</th>${perDay?`<th rowspan="${gN>1?2:1}">日</th>`:''}${t.classes.map(c=>{const ws=(H?H.weeks:tWeeks(t)),nd=perDay?clDays(c).length:1;let tot=0,used=0;ws.forEach(w=>{if(!w.vac)tot+=nd;for(let x=0;x<=7;x++){const cl=cellAt(w.n,c.cls,x);if(!cl)continue;if(cl.kind!=='note')used++;else if(!w.vac)tot--;}});return `<th colspan="${gN}">${esc(c.cls)}<span style="font-weight:500;font-size:13px">（可排 ${tot} 次，已扣掉不實習的${H?'':`；已排 ${used}，剩 ${Math.max(0,tot-used)}`}）</span><small>${daysText(clDays(c),true)}</small></th>`}).join('')}</tr>${gN>1?`<tr>${t.classes.map(()=>gl.map(l=>`<th class="g">${esc(l)}</th>`).join('')).join('')}</tr>`:''}</thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="sgw"><table class="sgrid ${S.sc.clip&&S.sc.clip.tid===t.id?'pm':''}" ${many?`style="width:${Math.round(62+(perDay?74:0)+ncol*(gN>1?72:92))}px;max-width:none"`:''}><colgroup><col style="width:3.9em">${perDay?'<col style="width:4.6em">':''}${many?Array(ncol).fill(`<col style="width:${gN>1?72:92}px">`).join(''):''}</colgroup><thead><tr><th rowspan="${gN>1?2:1}">週</th>${perDay?`<th rowspan="${gN>1?2:1}">日</th>`:''}${t.classes.map(c=>{const ws=(H?H.weeks:tWeeks(t)),nd=perDay?clDays(c).length:1;let tot=0,used=0;ws.forEach(w=>{if(!w.vac)tot+=nd;for(let x=0;x<=7;x++){const cl=cellAt(w.n,c.cls,x);if(!cl)continue;if(cl.kind!=='note')used++;else if(!w.vac)tot--;}});return `<th colspan="${gN}">${esc(c.cls)}<span style="font-weight:500;font-size:13px">（可排 ${tot} 次，已扣掉不實習的${H?'':`；已排 ${used}，剩 ${Math.max(0,tot-used)}`}）</span><small>${daysText(clDays(c),true)}</small></th>`}).join('')}</tr>${gN>1?`<tr>${t.classes.map(()=>gl.map(l=>`<th class="g">${esc(l)}</th>`).join('')).join('')}</tr>`:''}</thead><tbody>${rows}</tbody></table></div>`;
 }
 function schedHTML(){
   const d=S.sc.data;
@@ -2102,7 +2114,7 @@ function schedHTML(){
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 8px"><span class="mut" style="font-size:13px">${t.classes.map(c=>`${esc(c.cls)}：${daysText(clDays(c))}`).join('　')}${t.groups.length?`　分組：${esc(t.groups.join('、'))}`:''}</span>${d.canConfig?(S.sc.delAsk===t.id?`<span><button class="btn sm danger" data-a="scDelYes">確定刪除這張</button> <button class="btn sm ghost" data-a="scDelNo">取消</button></span>`:`<span><button class="btn sm ghost" data-a="scEditTable">修改上課日、分組、授課老師</button> <button class="btn sm ghost" data-a="scDelAsk">刪除</button></span>`):(t.classes.length===1?`<span><button class="btn sm ghost" data-a="scEditTable">修改上課日</button></span>`:'')}</div>
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px"><span class="mut" style="font-size:13px">${isAth(t)?(t.ext?`訓練日期：${fullDate(t.ext.from)} ～ ${fullDate(t.ext.to)}（不受學期影響）`:'訓練日期：還沒選，現在是照學期的週。選手的訓練日期可以自己訂，不受學期影響。'):(t.ext?`寒暑假加課：${fullDate(t.ext.from)} ～ ${fullDate(t.ext.to)}`:'寒暑假也要上課？')}</span><span><button class="btn sm ghost" data-a="hOpen">叫出以前的進度表</button> <button class="btn sm${isAth(t)&&!t.ext?'':' ghost'}" data-a="scExtra">${isAth(t)?'📅 選訓練日期範圍':t.ext?'修改寒暑假的週':'＋ 加寒暑假的週'}</button></span></div>
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px"><span class="mut" style="font-size:13px">${(t.teachers&&t.teachers.length)?`授課老師：${t.teachers.map(uName).map(esc).join('、')}`:(d.canConfig?'還沒指定授課老師：老師都看不到這張，請按「修改」指定授課老師，老師才能編輯。':'')}</span><span><button class="btn sm ghost" data-a="scRefresh">重新整理</button> <button class="btn sm" data-a="pOpen">匯出列印進度表</button></span></div>
-  <p class="sub" style="margin:0 0 6px">點格子來排。<button class="btn sm ${S.sc.bxMode?'':'ghost'}" data-a="bxMode" style="margin:0 6px">${S.sc.bxMode?'框選模式：開（手指拖曳選格，再按關閉）':'手機／平板：開框選模式'}</button><span class="mut">（電腦：按住左鍵在格子上拖曳，可以框起一塊，一起複製、移動或互換。）</span><span class="tg" style="background:#FFF6D0">黃色或橘框</span>是你開單的，同一班有兩位以上老師時每位老師一種底色，灰色是放假、考前複習等不排實習的。</p>`;
+  <p class="sub" style="margin:0 0 6px">點格子來排。<span class="mut">（電腦：按住左鍵在格子上拖曳；手機／平板：長按格子再拖曳，可以框起一塊，一起複製、移動或互換。）</span><span class="tg" style="background:#FFF6D0">黃色或橘框</span>是你開單的，同一班有兩位以上老師時每位老師一種底色，灰色是放假、考前複習等不排實習的。</p>`;
   const tw=tWeeks(t),hasVac=tw.some(w=>w.vac)&&!isAth(t),wf=isAth(t)?'all':(S.sc.wf||'all');
   const filt=hasVac?`<div class="seg" role="group" aria-label="看哪些週" style="margin:0 0 8px">${[['all','全部'],['sem','只看學期'],['vac','只看寒暑假']].map(([v,n])=>`<button data-a="scWf" data-v="${v}" class="${wf===v?'on':''}">${n}</button>`).join('')}</div>`:'';
   if(!tw.length)return h+`<div class="card"><div class="cb" style="padding-top:12px"><b>這張進度表還沒有週</b><p class="mut" style="margin:6px 0 0">${isAth(t)?'技藝競賽選手的訓練日期不受學期影響，請按上面的「選訓練日期範圍」，選第一週到最後一週的日期就可以了。':''}${isAth(t)||d.weeks.length?'':'這學期的開學日和結業式還沒設定。'}只想開寒暑假的單，按上面的「＋ 加寒暑假的週」，選寒暑假要上課的那一段日期就可以了，不用設定學期日期。</p></div></div>`;
