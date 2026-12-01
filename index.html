@@ -461,7 +461,10 @@ function confirmHTML(){
   <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px"><button class="btn ghost" data-a="sendNo">不對，回去改</button><button class="btn" data-a="sendYes">正確，送出</button></div>
   </div></div>`;
 }
-function bar(left,btn){return `<div class="bar"><div><span class="mut">${left}</span>${btn}</div></div>`;}
+function bar(left,btn){
+  const PV=S.view==='sched'?{3:0,5:3}:S.view==='extra'?{2:1,3:2,5:3}:null,pn=PV&&PV[S.step];
+  const bk=pn!==undefined?`<button class="btn ghost" data-a="step" data-n="${pn}" style="margin-right:8px">← 上一步</button>`:'';
+  return `<div class="bar"><div><span class="mut">${left}</span>${bk}${btn}</div></div>`;}
 
 function step1(){
   const half=S.term.endsWith('-2')?'下':'上';
