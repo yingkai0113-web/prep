@@ -1702,6 +1702,7 @@ function bxStart(x,y,td){
 document.addEventListener('pointerdown',ev=>{
   if(ev.button!==0||!S.sc||S.view!=='sched'||S.sc.cellEd||S.sc.clip||S.sc.boxClip||locked())return;
   const td=ev.target.closest&&ev.target.closest(BXSEL);if(!td||ev.target.closest('button'))return;
+  if(ev.pointerType==='touch')return;
   if(devEff()==='phone'){                                   // 手機／平板模式：手指：長按一下再拖才是框選，直接滑就是捲動頁面
     clearTimeout(BXP&&BXP.t);const x=ev.clientX,y=ev.clientY;
     BXP={x,y,t:setTimeout(()=>{if(BXP&&bxStart(x,y,td)){BXP.on=true;if(navigator.vibrate)navigator.vibrate(30);td.style.outline='3px solid #333';}},350)};
@@ -1710,22 +1711,40 @@ document.addEventListener('pointerdown',ev=>{
   if(!bxStart(ev.clientX,ev.clientY,td))return;
   ev.preventDefault();
 });
-document.addEventListener('touchmove',ev=>{if(BXD&&BXP&&BXP.on&&ev.cancelable)ev.preventDefault();},{passive:false});
 document.addEventListener('contextmenu',ev=>{if(BXP)ev.preventDefault();});
-document.addEventListener('pointermove',ev=>{
-  if(BXP&&!BXP.on&&Math.abs(ev.clientX-BXP.x)+Math.abs(ev.clientY-BXP.y)>10){clearTimeout(BXP.t);BXP=null;}
+function bxMove(x,y){
   if(!BXD)return;
-  const el=document.elementFromPoint(ev.clientX,ev.clientY),td=el&&el.closest&&el.closest(BXSEL);
+  const el=document.elementFromPoint(x,y),td=el&&el.closest&&el.closest(BXSEL);
   let r=BXD.cur.r,c=BXD.cur.c;
   if(td){const p=bxPos(BXD.g,td);if(p.r>=0&&p.c>=0){r=p.r;c=p.c;}}
-  const far=Math.abs(ev.clientX-BXD.x)+Math.abs(ev.clientY-BXD.y)>8;
+  const far=Math.abs(x-BXD.x)+Math.abs(y-BXD.y)>8;
   if(!BXD.moved&&!far&&r===BXD.r0&&c===BXD.c0)return;
   BXD.moved=true;BXD.cur={r,c};
   if(BXD.mode==='sel'){
     const g=BXD.g,r1=Math.min(BXD.r0,r),r2=Math.max(BXD.r0,r),c1=Math.min(BXD.c0,c),c2=Math.max(BXD.c0,c);
     S.sc.box={tid:S.sc.tab,rows:g.rows.slice(r1,r2+1),cols:g.cols.slice(c1,c2+1)};applyBox();
-  }else{document.body.style.cursor='grabbing';showTarget(r-BXD.r0,c-BXD.c0,ev);}
+  }else{document.body.style.cursor='grabbing';showTarget(r-BXD.r0,c-BXD.c0,{clientX:x,clientY:y});}
+}
+document.addEventListener('pointermove',ev=>{
+  if(ev.pointerType==='touch')return;
+  if(BXP&&!BXP.on&&Math.abs(ev.clientX-BXP.x)+Math.abs(ev.clientY-BXP.y)>10){clearTimeout(BXP.t);BXP=null;}
+  bxMove(ev.clientX,ev.clientY);
 });
+/* 手機／平板：用 touch 事件（比 pointer 事件穩，iOS 不會中途取消）。長按約 0.35 秒不動，再拖才是框選；直接滑就是捲動頁面 */
+document.addEventListener('touchstart',ev=>{
+  if(ev.touches.length!==1||!S.sc||S.view!=='sched'||S.sc.cellEd||S.sc.clip||S.sc.boxClip||locked())return;
+  const t0=ev.touches[0],td=ev.target.closest&&ev.target.closest(BXSEL);if(!td||ev.target.closest('button'))return;
+  if(BXP)clearTimeout(BXP.t);
+  const x=t0.clientX,y=t0.clientY;
+  BXP={x,y,t:setTimeout(()=>{if(BXP&&bxStart(x,y,td)){BXP.on=true;if(navigator.vibrate)navigator.vibrate(30);if(BXD.mode==='sel'){S.sc.box={tid:S.sc.tab,rows:[BXD.g.rows[BXD.r0]],cols:[BXD.g.cols[BXD.c0]]};applyBox();}}},350)};
+},{passive:true});
+document.addEventListener('touchmove',ev=>{
+  if(!BXP)return;const t0=ev.touches[0];
+  if(BXP.on){if(ev.cancelable)ev.preventDefault();bxMove(t0.clientX,t0.clientY);return;}
+  if(Math.abs(t0.clientX-BXP.x)+Math.abs(t0.clientY-BXP.y)>10){clearTimeout(BXP.t);BXP=null;}
+},{passive:false});
+document.addEventListener('touchend',()=>{const was=BXP&&BXP.on,moved=BXD&&BXD.moved;bxUp();if(was){BXSUP=Date.now();if(!moved&&S.sc.box)render();}});
+document.addEventListener('touchcancel',()=>{if(BXP){clearTimeout(BXP.t);BXP=null;}BXD=null;clearTarget();$$(BXSEL).forEach(t=>t.style.outline='');});
 const bxUp=()=>{
   if(BXP){clearTimeout(BXP.t);const was=BXP.on;BXP=null;if(was)$$(BXSEL).forEach(t=>t.style.outline='');}
   if(!BXD)return;const d=BXD;BXD=null;document.body.style.cursor='';clearTarget();
