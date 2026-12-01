@@ -1225,7 +1225,7 @@ document.addEventListener('click',async ev=>{
     S.busy='';return render();}
   if(a==='scUndo')return scUndo();
   if(a==='entUndo')return entUndo();
-  if(a==='scDiscard'){S.sc.undo=[];S.sc.pend={};S.info='已放棄還沒儲存的修改。';return render();}
+  if(a==='scDiscard'){S.sc.undo=[];S.sc.redo=[];S.sc.pend={};S.info='已放棄還沒儲存的修改。';return render();}
   if(a==='scRefresh'){await quietSched();S.info=pendCount()?'已更新。你還沒儲存的修改還在；如果別人改了同一格，儲存時會提醒你。':'已更新成最新的進度表。';return render();}
   if(a==='scConfYes'||a==='scConfNo'){
     const c=S.sc.conflict,m=pendMap();S.sc.conflict=null;S.busy='儲存中…';render();
@@ -1738,6 +1738,34 @@ const bxUp=()=>{
 document.addEventListener('pointerup',bxUp);document.addEventListener('pointercancel',()=>{if(BXP){clearTimeout(BXP.t);BXP=null;}BXD=null;document.body.style.cursor='';clearTarget();});
 document.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&ev.key.toLowerCase()==='z'&&S.sc&&S.view==='sched'&&(S.sc.undo||[]).length&&!S.sc.cellEd&&!/^(INPUT|TEXTAREA|SELECT)$/.test((ev.target||{}).tagName||'')){ev.preventDefault();scUndo();return;}
   if(ev.key==='Escape'&&S.sc&&(S.sc.box||S.sc.boxClip)&&!S.sc.boxAsk&&!S.sc.boxConf&&!S.sc.boxDel&&!S.sc.cellEd){S.sc.box=null;S.sc.boxClip=null;render();}});
+function bxPasteTd(td){
+  const b=S.sc.box,g=BXG(),p=bxPos(g,td);if(!b||p.r<0||p.c<0||!S.sc.boxClip)return;
+  const sr=g.rows.findIndex(x=>x.w===b.rows[0].w&&x.d===b.rows[0].d),sc0=g.cols.indexOf(b.cols[0]);
+  if(p.r===sr&&p.c===sc0)return;
+  const t=schedTable(S.sc.tab),ops=[];let over=0;
+  for(let i=0;i<S.sc.boxClip.grid.length;i++)for(let j=0;j<S.sc.boxClip.grid[i].length;j++){
+    const cell=S.sc.boxClip.grid[i][j],dr=g.rows[p.r+i],dc=g.cols[p.c+j];
+    if(!dr||!dc){S.err='貼過去會超出進度表的範圍（下面或右邊的格子不夠）。';return render();}
+    if(!cell)continue;
+    const had=schedCell(t.id,dr.w,dc,dr.d);if(had)over++;
+    ops.push({w:dr.w,cl:dc,day:dr.d,cell:cellCopy(cell)});}
+  const msg=`已把 ${ops.length} 格貼過去了（還沒儲存，按「儲存進度表」才會生效）。`;
+  if(over){S.sc.boxConf={ops,msg,over};return render();}
+  return boxApplyOps(ops,msg);
+}
+function bxAskDel(){
+  const b=S.sc.box;if(!b)return;
+  const t=schedTable(S.sc.tab),n=b.rows.reduce((q,r)=>q+b.cols.filter(cl=>schedCell(t.id,r.w,cl,r.d)).length,0);
+  if(!n){S.err='框起來的格子都是空的，沒有東西可以刪除。';return render();}
+  S.sc.boxDel={n};render();
+}
+function bxCopy(){
+  const b=S.sc.box;if(!b)return;
+  const t=schedTable(S.sc.tab),grid=b.rows.map(r=>b.cols.map(cl=>{const c=schedCell(t.id,r.w,cl,r.d);return c?cellCopy(c):null;}));
+  if(!grid.some(r=>r.some(Boolean))){S.err='框起來的格子都是空的，沒有東西可以複製。';return render();}
+  S.sc.boxClip={tid:t.id,grid};render();
+}
+let BXH=null;document.addEventListener('mouseover',ev=>{const t=ev.target.closest&&ev.target.closest(BXSEL);if(t)BXH=t;});
 document.addEventListener('click',ev=>{
   if(Date.now()-BXSUP<400){ev.stopPropagation();ev.preventDefault();BXSUP=0;return;}
   if(S.sc&&S.view==='sched'&&(S.sc.box||S.sc.boxClip||S.sc.clip)&&!S.sc.cellEd&&!S.sc.boxAsk&&!S.sc.boxConf&&!S.sc.boxDel&&ev.target.isConnected&&!(ev.target.closest&&ev.target.closest('td.sc,[data-a],.modal,.spill,input,select,textarea,label,a,th'))){S.sc.box=null;S.sc.boxClip=null;S.sc.clip=null;render();return;}
@@ -1747,33 +1775,9 @@ document.addEventListener('click',ev=>{
   const b=S.sc.box;if(!b||b.tid!==S.sc.tab)return;
   const g=BXG(),p=bxPos(g,td);if(p.r<0||p.c<0)return;
   const inBox=b.rows.some(x=>x.w===g.rows[p.r].w&&x.d===g.rows[p.r].d)&&b.cols.includes(g.cols[p.c]);
-  if(S.sc.boxClip){
-    ev.stopPropagation();ev.preventDefault();
-    const sr=g.rows.findIndex(x=>x.w===b.rows[0].w&&x.d===b.rows[0].d),sc0=g.cols.indexOf(b.cols[0]);
-    if(p.r===sr&&p.c===sc0)return;
-    const t=schedTable(S.sc.tab),ops=[];let over=0;
-    for(let i=0;i<S.sc.boxClip.grid.length;i++)for(let j=0;j<S.sc.boxClip.grid[i].length;j++){
-      const cell=S.sc.boxClip.grid[i][j],dr=g.rows[p.r+i],dc=g.cols[p.c+j];
-      if(!dr||!dc){S.err='貼過去會超出進度表的範圍（下面或右邊的格子不夠）。';return render();}
-      if(!cell)continue;
-      const had=schedCell(t.id,dr.w,dc,dr.d);if(had)over++;
-      ops.push({w:dr.w,cl:dc,day:dr.d,cell:cellCopy(cell)});}
-    const msg=`已把 ${ops.length} 格貼過去了（還沒儲存，按「儲存進度表」才會生效）。`;
-    if(over){S.sc.boxConf={ops,msg,over};return render();}
-    return boxApplyOps(ops,msg);
-  }
-  if(inBox&&!bt){
-    ev.stopPropagation();ev.preventDefault();
-    const t=schedTable(S.sc.tab),n=b.rows.reduce((q,r)=>q+b.cols.filter(cl=>schedCell(t.id,r.w,cl,r.d)).length,0);
-    if(!n){S.err='框起來的格子都是空的，沒有東西可以刪除。';return render();}
-    S.sc.boxDel={n};return render();
-  }
-  if(inBox){
-    ev.stopPropagation();ev.preventDefault();
-    const t=schedTable(S.sc.tab),grid=b.rows.map(r=>b.cols.map(cl=>{const c=schedCell(t.id,r.w,cl,r.d);return c?cellCopy(c):null;}));
-    if(!grid.some(r=>r.some(Boolean))){S.err='框起來的格子都是空的，沒有東西可以複製。';return render();}
-    S.sc.boxClip={tid:t.id,grid};render();
-  }
+  if(S.sc.boxClip){ev.stopPropagation();ev.preventDefault();return bxPasteTd(td);}
+  if(inBox&&!bt){ev.stopPropagation();ev.preventDefault();return bxAskDel();}
+  if(inBox){ev.stopPropagation();ev.preventDefault();return bxCopy();}
 },true);
 function boxApplyOps(ops,msg){
   const t=schedTable(S.sc.tab);
@@ -1954,7 +1958,7 @@ const pendMap=()=>S.sc.pend||(S.sc.pend={});
 const pendCount=()=>Object.keys(pendMap()).length;
 const serverCell=(tid,w,cl,day)=>S.sc.data.cells.find(c=>c.tableId===tid&&c.week===w&&c.cls===cl&&(c.day||0)===(day||0))||null;
 const schedCell=(tid,w,cl,day)=>{const p=pendMap()[pkey(tid,w,cl,day)];if(p)return p.cell;const x=serverCell(tid,w,cl,day);return x?x.cell:null;};
-let ENT_LAST=null,ENT_U=[],entT=0;
+let ENT_LAST=null,ENT_U=[],ENT_R=[],entT=0;
 const entSnap=()=>JSON.stringify(S.entries||[]);
 const entUndoOn=()=>ENT_U.length&&((S.view==='sched'&&S.step===3)||(S.view==='extra'&&(S.step===2||S.step===3)))&&!S.ed&&!S.sc.cellEd;
 function updUndoBtn(){
@@ -1967,22 +1971,42 @@ function updUndoBtn(){
 function entWatch(){
   clearTimeout(entT);
   entT=setTimeout(()=>{if(!S.entries)return;const c=entSnap();if(ENT_LAST===null){ENT_LAST=c;return;}
-    if(c!==ENT_LAST){ENT_U.push(ENT_LAST);if(ENT_U.length>40)ENT_U.shift();ENT_LAST=c;updUndoBtn();}},700);
+    if(c!==ENT_LAST){ENT_R=[];ENT_U.push(ENT_LAST);if(ENT_U.length>40)ENT_U.shift();ENT_LAST=c;updUndoBtn();}},700);
 }
 ['input','change','click'].forEach(t=>document.addEventListener(t,entWatch,true));
 function entUndo(){
-  if(!ENT_U.length)return;const x=ENT_U.pop();
+  if(!ENT_U.length)return;ENT_R.push(entSnap());const x=ENT_U.pop();
   S.entries=JSON.parse(x);ENT_LAST=x;S.sel=new Set(S.entries.map(e=>K(e.dept,e.course,e.pid)));S.info='已復原上一個動作。';render();
 }
 document.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&ev.key.toLowerCase()==='z'&&entUndoOn()&&!/^(INPUT|TEXTAREA|SELECT)$/.test((ev.target||{}).tagName||'')){ev.preventDefault();entUndo();}});
-function scUndo(){const u=S.sc.undo||[];if(!u.length)return;S.sc.pend=JSON.parse(u.pop());S.sc.box=null;S.sc.boxClip=null;S.sc.clip=null;S.info='已復原上一個動作。';render();}
+function scRedo(){const r=S.sc.redo||[];if(!r.length)return;(S.sc.undo=S.sc.undo||[]).push(JSON.stringify(S.sc.pend||{}));S.sc.pend=JSON.parse(r.pop());S.sc.box=null;S.sc.boxClip=null;S.sc.clip=null;S.info='已重做。';render();}
+function entRedo(){if(!ENT_R.length)return;ENT_U.push(entSnap());const x=ENT_R.pop();S.entries=JSON.parse(x);ENT_LAST=x;S.sel=new Set(S.entries.map(e=>K(e.dept,e.course,e.pid)));S.info='已重做。';render();}
+document.addEventListener('keydown',ev=>{
+  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test((ev.target||{}).tagName||'')||(ev.target&&ev.target.isContentEditable);
+  const ctrl=ev.ctrlKey||ev.metaKey,k=(ev.key||'').toLowerCase();
+  if(!S.user||typing)return;
+  if(S.view==='sched'&&S.sc&&!S.sc.cellEd&&!S.ed){
+    if(ctrl&&k==='s'&&S.step===0){ev.preventDefault();if(pendCount()&&!S.busy){const b=document.querySelector('[data-a="scSave"]');b&&b.click();}return;}
+    if(S.step===0&&!S.sc.boxAsk&&!S.sc.boxConf&&!S.sc.boxDel){
+      if(ctrl&&(k==='y'||(k==='z'&&ev.shiftKey))&&(S.sc.redo||[]).length){ev.preventDefault();return scRedo();}
+      if(S.sc.box&&(k==='delete'||k==='backspace')){ev.preventDefault();return bxAskDel();}
+      if(S.sc.box&&ctrl&&k==='c'){ev.preventDefault();return bxCopy();}
+      if(S.sc.boxClip&&ctrl&&k==='v'){ev.preventDefault();if(BXH&&BXH.isConnected)bxPasteTd(BXH);else{S.err='請先把滑鼠移到要貼的格子上，再按 Ctrl+V。';render();}return;}
+    }
+  }
+  if(entUndoOn()||(ENT_R.length&&((S.view==='sched'&&S.step===3)||(S.view==='extra'&&(S.step===2||S.step===3))))){
+    if(ctrl&&(k==='y'||(k==='z'&&ev.shiftKey))&&ENT_R.length){ev.preventDefault();entRedo();}
+  }
+});
+function scUndo(){const u=S.sc.undo||[];if(!u.length)return;(S.sc.redo=S.sc.redo||[]).push(JSON.stringify(S.sc.pend||{}));S.sc.pend=JSON.parse(u.pop());S.sc.box=null;S.sc.boxClip=null;S.sc.clip=null;S.info='已復原上一個動作。';render();}
 function stageCell(tid,w,cl,day,cell){
-  if(!S.sc.snapTick){S.sc.snapTick=1;setTimeout(()=>{S.sc.snapTick=0;},0);(S.sc.undo=S.sc.undo||[]).push(JSON.stringify(S.sc.pend||{}));if(S.sc.undo.length>40)S.sc.undo.shift();}   // 同一個動作改好幾格，只記一次，「復原」才會整個動作一起退回
+  if(!S.sc.snapTick){S.sc.snapTick=1;setTimeout(()=>{S.sc.snapTick=0;},0);S.sc.redo=[];(S.sc.undo=S.sc.undo||[]).push(JSON.stringify(S.sc.pend||{}));if(S.sc.undo.length>40)S.sc.undo.shift();}   // 同一個動作改好幾格，只記一次，「復原」才會整個動作一起退回
   const k=pkey(tid,w,cl,day),m=pendMap(),sv=serverCell(tid,w,cl,day);
   if(!cell&&!sv){delete m[k];return;}                                   // 本來就是空的，清除不用記
   m[k]={tid,week:w,cls:cl,day:day||0,cell,base:m[k]?m[k].base:(sv?sv.at:'')};
 }
 async function commitSched(after){
+  S.sc.redo=[];
   const m=pendMap(),by={};
   Object.values(m).forEach(p=>{(by[p.tid]=by[p.tid]||[]).push({week:p.week,cls:p.cls,day:p.day,cell:p.cell,base:p.base});});
   let saved=0;
@@ -2177,7 +2201,7 @@ function schedHTML(){
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 8px"><span class="mut" style="font-size:13px">${t.classes.map(c=>`${esc(c.cls)}：${daysText(clDays(c))}`).join('　')}${t.groups.length?`　分組：${esc(t.groups.join('、'))}`:''}</span>${d.canConfig?(S.sc.delAsk===t.id?`<span><button class="btn sm danger" data-a="scDelYes">確定刪除這張</button> <button class="btn sm ghost" data-a="scDelNo">取消</button></span>`:`<span><button class="btn sm ghost" data-a="scEditTable">修改上課日、分組、授課老師</button> <button class="btn sm ghost" data-a="scDelAsk">刪除</button></span>`):(t.classes.length===1?`<span><button class="btn sm ghost" data-a="scEditTable">修改上課日</button></span>`:'')}</div>
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px"><span class="mut" style="font-size:13px">${isAth(t)?(t.ext?`訓練日期：${fullDate(t.ext.from)} ～ ${fullDate(t.ext.to)}（不受學期影響）`:'訓練日期：還沒選，現在是照學期的週。選手的訓練日期可以自己訂，不受學期影響。'):(t.ext?`寒暑假加課：${fullDate(t.ext.from)} ～ ${fullDate(t.ext.to)}`:'寒暑假也要上課？')}</span><span><button class="btn sm ghost" data-a="hOpen">叫出以前的進度表</button> <button class="btn sm${isAth(t)&&!t.ext?'':' ghost'}" data-a="scExtra">${isAth(t)?'📅 選訓練日期範圍':t.ext?'修改寒暑假的週':'＋ 加寒暑假的週'}</button></span></div>
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px"><span class="mut" style="font-size:13px">${(t.teachers&&t.teachers.length)?`授課老師：${t.teachers.map(uName).map(esc).join('、')}`:(d.canConfig?'還沒指定授課老師：老師都看不到這張，請按「修改」指定授課老師，老師才能編輯。':'')}</span><span><button class="btn sm ghost" data-a="scRefresh">重新整理</button> <button class="btn sm" data-a="pOpen">匯出列印進度表</button></span></div>
-  <p class="sub" style="margin:0 0 6px">點格子來排。<span class="mut">（${devEff()==='phone'?'長按格子再拖曳':'按住左鍵在格子上拖曳'}，可以框起一塊，一起複製、移動或互換；點空白處取消。）</span><span class="tg" style="background:#FFF6D0">黃色或橘框</span>是你開單的，同一班有兩位以上老師時每位老師一種底色，灰色是放假、考前複習等不排實習的。</p>`;
+  <p class="sub" style="margin:0 0 6px">點格子來排。<span class="mut">（${devEff()==='phone'?'長按格子再拖曳':'按住左鍵在格子上拖曳'}，可以框起一塊，一起複製、移動或互換；點空白處取消。）${devEff()==='pc'?' <span class="mut">快捷鍵：Ctrl+Z 復原、Ctrl+Y 重做、Ctrl+S 儲存；框起來後 Delete 刪除、Ctrl+C 複製、滑鼠移到目標格按 Ctrl+V 貼上、Esc 取消。</span>':''}</span><span class="tg" style="background:#FFF6D0">黃色或橘框</span>是你開單的，同一班有兩位以上老師時每位老師一種底色，灰色是放假、考前複習等不排實習的。</p>`;
   const tw=tWeeks(t),hasVac=tw.some(w=>w.vac)&&!isAth(t),wf=isAth(t)?'all':(S.sc.wf||'all');
   const filt=hasVac?`<div class="seg" role="group" aria-label="看哪些週" style="margin:0 0 8px">${[['all','全部'],['sem','只看學期'],['vac','只看寒暑假']].map(([v,n])=>`<button data-a="scWf" data-v="${v}" class="${wf===v?'on':''}">${n}</button>`).join('')}</div>`:'';
   if(!tw.length)return h+`<div class="card"><div class="cb" style="padding-top:12px"><b>這張進度表還沒有週</b><p class="mut" style="margin:6px 0 0">${isAth(t)?'技藝競賽選手的訓練日期不受學期影響，請按上面的「選訓練日期範圍」，選第一週到最後一週的日期就可以了。':''}${isAth(t)||d.weeks.length?'':'這學期的開學日和結業式還沒設定。'}只想開寒暑假的單，按上面的「＋ 加寒暑假的週」，選寒暑假要上課的那一段日期就可以了，不用設定學期日期。</p></div></div>`;
@@ -2519,7 +2543,7 @@ function applyBoot(d,first){
   refreshStd();S.adminUrl=d.adminUrl||'';S.accepting=(d.openMe===undefined?d.open:d.openMe)!==false;S.openG=d.open!==false;S.openList=d.openList||[];S.openNote=d.openNote||'';
   S.extraOpen=d.extraOpen===true;S.extraNote=d.extraNote||'';
   if(!first&&dirty())return;                       // 已經動手改了就不要蓋掉
-  S.entries=d.entries.map(norm);S.hist=d.hist||{};S.sel=new Set(S.entries.map(e=>K(e.dept,e.course,e.pid)));S.savedSig=sigOf(S.entries);S.sentAt=S.entries.map(e=>e.updated).filter(Boolean).sort().pop()||'';seedSeen();ENT_U=[];ENT_LAST=entSnap();
+  S.entries=d.entries.map(norm);S.hist=d.hist||{};S.sel=new Set(S.entries.map(e=>K(e.dept,e.course,e.pid)));S.savedSig=sigOf(S.entries);S.sentAt=S.entries.map(e=>e.updated).filter(Boolean).sort().pop()||'';seedSeen();ENT_U=[];ENT_R=[];ENT_LAST=entSnap();
   if(!first)return;
   S.dept=(S.entries[0]&&S.entries[0].dept)||'日間部';S.course=(S.entries[0]&&S.entries[0].course)||(S.courses[S.dept]||[])[0]||'';
   const t0=today(),w0=weekStart(t0);S.rgFrom=w0;S.rgTo=addDays(w0,6);
