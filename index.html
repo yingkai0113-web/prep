@@ -440,7 +440,7 @@ function confirmHTML(){
   ${dup.length?`<div class="err">⚠ 有重複的課（同一天、同班、同一個產品排了兩次），請確認是不是多按了。</div>`:''}
   ${gs.map(g=>`<div class="cg"><div class="cgh">${esc(gLabel(g))}　${g.idx.length} 堂</div>${g.idx.map(i=>{const e=S.entries[i];return `<div class="cl"><span class="${dup.includes(i)?'dup':''}">${md(e.date)}</span><span>${esc(titleOf(e))}</span><span class="mut">${fmt(e.sets)} 組</span></div>`;}).join('')}</div>`).join('')}
   <div class="card" style="margin:12px 0 0"><div class="cb" style="padding-top:10px"><b>匯出之後要下載什麼？</b><span class="mut" style="display:block;font-size:13px">不管選哪一個，都會送給技士。</span>
-    ${(curScope()==='extra'?[['none','只匯出（不下載檔案）'],['all','匯出 ＋ 下載材料單']]:[['none','只匯出（不下載檔案）'],['schedule','匯出 ＋ 下載教學進度表'],['all','匯出 ＋ 下載教學進度表 ＋ 材料單']]).map(([v,n])=>`<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="radio" name="expwhat" data-k="expwhat" value="${v}" ${expWhat()===v?'checked':''}> <span>${n}</span></label>`).join('')}${expWhat()==='all'?`<b style="display:block;margin-top:8px">材料單的順序</b>${[['date','依日期排（同一天的再依產品）'],['course','依課程、再依日期排（每一門課輸出一個檔）'],['class','依課程、班級排（同一個班再依日期）']].map(([v,n])=>`<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="radio" name="exporder" data-k="exporder" value="${v}" ${S.expOrder===v?'checked':''}> <span>${n}</span></label>`).join('')}`:''}${expWhat()!=='none'?fmtPick():''}</div></div>
+    ${(curScope()==='extra'?[['none','只匯出（不下載檔案）'],['all','匯出 ＋ 下載材料單']]:[['none','只匯出（不下載檔案）'],['schedule','匯出 ＋ 下載教學進度表'],['all','匯出 ＋ 下載教學進度表 ＋ 材料單']]).map(([v,n])=>`<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="radio" name="expwhat" data-k="expwhat" value="${v}" ${expWhat()===v?'checked':''}> <span>${n}</span></label>`).join('')}${expWhat()==='all'?`<b style="display:block;margin-top:8px">材料單的排序</b>${ORD_OPTS.map(([v,n])=>`<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0"><input type="radio" name="exporder" data-k="exporder" value="${v}" style="margin-top:4px" ${(S.expOrder||'date')===v?'checked':''}> <span>${n}</span></label>`).join('')}`:''}${expWhat()!=='none'?fmtPick():''}</div></div>
   <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px"><button class="btn ghost" data-a="sendNo">不對，回去改</button><button class="btn" data-a="sendYes">正確，送出</button></div>
   </div></div>`;
 }
@@ -867,7 +867,7 @@ function techHTML(){
   if(!t)return h+`<p class="load">${S.err?'':'計算中…'}</p>`;
   const tl=[...t.teachers];if(S.tTeacher&&!tl.some(x=>x.email===S.tTeacher))tl.push({email:S.tTeacher,name:S.tTeacher});
   h+=`<div class="tctl"><select class="in" data-k="tTeacher" aria-label="哪位老師"><option value="">全部老師</option>${tl.map(x=>`<option value="${esc(x.email)}" ${x.email===S.tTeacher?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
-  <select class="in" data-k="tOrder" aria-label="材料單的順序"><option value="date" ${S.tOrder!=='class'&&S.tOrder!=='course'?'selected':''}>依日期排</option><option value="course" ${S.tOrder==='course'?'selected':''}>依課程、再依日期排</option><option value="class" ${S.tOrder==='class'?'selected':''}>依課程、班級排</option></select>
+  <select class="in" data-k="tOrder" aria-label="材料單的順序"><option value="date" ${S.tOrder!=='class'&&S.tOrder!=='course'?'selected':''}>依日期排（課程混在一起）</option><option value="course" ${S.tOrder==='course'?'selected':''}>依課程分開，再依日期排</option><option value="class" ${S.tOrder==='class'?'selected':''}>依課程、班級分開，再依日期排</option></select>
   <div class="seg" role="group" aria-label="看法"><button data-a="tmode" data-m="stats" class="${S.tMode==='stats'?'on':''}">統計</button><button data-a="tmode" data-m="sheets" class="${S.tMode==='sheets'?'on':''}">逐張材料單</button></div></div>`;
   const f=S.tFilter,fx=t.facets||{courses:[],classes:[]},fOn=!!(f.id||f.course||f.cls||f.q);
   h+=`<div class="tctl" style="flex-wrap:wrap"><select class="in" data-k="tfCourse" aria-label="哪一門課"><option value="">全部課程</option>${fx.courses.map(x=>`<option ${x===f.course?'selected':''}>${esc(x)}</option>`).join('')}</select><select class="in" data-k="tfCls" aria-label="哪一班"><option value="">全部班級</option>${fx.classes.map(x=>`<option ${x===f.cls?'selected':''}>${esc(x)}</option>`).join('')}</select><input class="in" data-k="tfQ" placeholder="產品名稱有…" aria-label="產品名稱" value="${esc(f.q)}" style="flex:1;min-width:8em"></div>`;
@@ -915,7 +915,8 @@ function download(name,b64,auto=true){
   return {name,url};
 }
 /* 下載格式：Excel／PDF／兩個都要（PDF 是全部合成同一個檔，一堂課一頁） */
-const orderPick=()=>`<b style="display:block;margin-top:8px">材料單的順序</b>${[['date','依日期排（同一天的再依產品）'],['course','依課程、再依日期排（每一門課輸出一個檔，檔案內依日期排）'],['class','依課程、班級排（同一個班再依日期；每一門課輸出一個檔）']].map(([v,n])=>`<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="radio" name="tordr" data-k="tOrder" value="${v}" ${(S.tOrder==='class'||S.tOrder==='course'?S.tOrder:'date')===v?'checked':''}> <span>${n}</span></label>`).join('')}`;
+const ORD_OPTS=[['date','依日期排（所有課程混在一起）'+'<small style="display:block;color:var(--mut);font-size:12.5px">全部放在同一個檔</small>'],['course','依課程分開，再依日期排（班級混在一起）'+'<small style="display:block;color:var(--mut);font-size:12.5px">每一門課一個檔，檔內依日期排</small>'],['class','依課程、班級分開，再依日期排'+'<small style="display:block;color:var(--mut);font-size:12.5px">每一門課一個檔，檔內每個班級排在一起，同班再依日期</small>']];
+const orderPick=()=>`<b style="display:block;margin-top:8px">材料單的排序</b>${ORD_OPTS.map(([v,n])=>`<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0"><input type="radio" name="tordr" data-k="tOrder" value="${v}" style="margin-top:4px" ${(S.tOrder==='class'||S.tOrder==='course'?S.tOrder:'date')===v?'checked':''}> <span>${n}</span></label>`).join('')}`;
 const fmtPick=()=>`<b style="display:block;margin-top:8px">檔案格式</b><div style="display:flex;gap:14px;flex-wrap:wrap">${[['xlsx','Excel'],['pdf','PDF（瀏覽器列印存檔，很快）'],['both','兩個都要']].map(([v,n])=>`<label style="display:flex;gap:6px;align-items:center;padding:6px 0"><input type="radio" name="dlfmt" data-k="dlfmt" value="${v}" ${(S.dlfmt||'xlsx')===v?'checked':''}> <span>${n}</span></label>`).join('')}</div>`;
 const loadJs=(src)=>new Promise((ok,no)=>{if(document.querySelector(`script[data-lib="${src}"]`))return ok();const e=document.createElement('script');e.src=src;e.dataset.lib=src;e.onload=ok;e.onerror=()=>no(new Error('載入 PDF 工具失敗，請確認網路後再試。'));document.head.appendChild(e);});
 /* 伺服器給排好的 HTML，在這個瀏覽器裡轉成 PDF（用這台電腦的標楷體；沒有的話用楷體系網頁字型） */
@@ -2052,12 +2053,36 @@ function apxModal(){
       <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px"><button class="btn ghost" data-a="apxNo">取消</button><button class="btn" data-a="apxGo" ${u.sel.size?'':'disabled'}>套用到這 ${u.sel.size} 堂</button></div>`;
   return `<div class="modal"><div class="mb"><h2 style="margin:0 0 4px">套用到其他同產品的課</h2>${body}</div></div>`;
 }
+/* 以前的紀錄：畫面和「確認重量及器具」一樣，跟現在不一樣的地方用紅字標出來 */
+function histView(e,x){
+  const D='color:#C62828;font-weight:700',nm=(b,t)=>b?`<span style="${D}">${t}</span>`:t;
+  const ps={...e,scale:x.scale||1,yFrom:x.yFrom||null,yTo:x.yTo||null,yUnit:x.yUnit||'',ov:x.ov||{},conv:x.conv||{},omit:x.omit||[],title:x.title||'',
+    extra:(x.extra||[]).map((r,n)=>({id:'x-new'+(n+1),raw:r.raw,per:r.per===undefined?null:r.per,total:r.total===undefined?null:r.total,unit:r.unit||'g',kind:r.kind||'',note:r.note||''}))};
+  const cl=lines(e),hl=lines(ps),key=l=>l.extra?'x:'+l.raw:l.id;
+  const cm=new Map(cl.map(l=>[key(l),l])),hm=new Map(hl.map(l=>[key(l),l]));
+  const val=l=>l.mode==='text'?l.text:fmt(l.mode==='per'?l.per:l.total)+(l.unit||'g'),tot=l=>l.mode==='text'?'—':fmt(l.total)+(l.unit||'g');
+  const row=(l,c,tag)=>{
+    const dn=!c||c.raw!==l.raw,dv=!c||val(c)!==val(l),dt=!c||tot(c)!==tot(l);
+    return `<div class="tr"><span class="nm">${nm(dn,esc(l.raw))}${tag?`<small style="${D}">${tag}</small>`:''}</span><span class="rv" style="display:block">${nm(dv,esc(val(l)))}</span><span class="tot">${nm(dt,esc(tot(l)))}</span><span></span></div>`;};
+  let rows='';
+  cl.forEach(c=>{const h=hm.get(key(c));rows+=h?row(h,c,''):`<div class="tr" style="${D}"><span class="nm"><s>${esc(c.raw)}</s><small>以前沒有這項</small></span><span></span><span></span><span></span></div>`;});
+  hl.forEach(h=>{if(!cm.has(key(h)))rows+=row(h,null,h.extra?'以前另外加的':'現在沒有這項');});
+  const ht=(x.tools&&x.tools.length)?x.tools:(S.cat.tools[e.pid]||[]),ct=toolsOf(e);
+  const tg=(who,label)=>{
+    const hs=ht.filter(t=>t.who===who&&t.name),cs=ct.filter(t=>t.who===who&&t.name),k=t=>t.name.trim()+'|'+(t.qty||'').trim();
+    const cset=new Set(cs.map(k)),hset=new Set(hs.map(k));
+    const lis=hs.map(t=>`<div class="tr2" style="display:flex;gap:10px;padding:3px 0">${cset.has(k(t))?`<span>${esc(t.name)}</span><span>${esc(t.qty||'')}</span>`:`<span style="${D}">${esc(t.name)}</span><span style="${D}">${esc(t.qty||'')}</span>`}</div>`).join('');
+    const miss=cs.filter(t=>!hset.has(k(t))).map(t=>`<div style="${D};padding:3px 0"><s>${esc(t.name)} ${esc(t.qty||'')}</s>　以前沒有</div>`).join('');
+    return `<h3 class="hh" style="margin:10px 0 4px;padding:4px 8px;font-size:14px;background:${who==='技士'?'#E3EFFA':'#FFF0D6'};border-left:5px solid ${who==='技士'?'#3A86C8':'#E8A200'};border-radius:5px">${label}（${hs.length}）</h3>${lis||'<p class="mut" style="margin:0 0 4px">沒有。</p>'}${miss}`;};
+  const tt=(x.title||'')!==(e.title||'')?`<div style="${D};margin:0 0 6px">產品名稱：${esc(x.title||'（原本的名稱）')}</div>`:'';
+  const sc=(x.scale||1)!==k_(e)?`<div style="${D};margin:0 0 6px">材料倍率 ×${fmt(x.scale||1)}（現在是 ×${fmt(k_(e))}）</div>`:'';
+  return `${tt}${sc}<div class="thead"><span>材料</span><span>每組</span><span>總量</span><span></span></div>${rows}${tg('技士','技士準備')}${tg('實習股長','小老師準備')}`;
+}
 function histModal(){
-  const u=S.hu,e=S.entries[u.i],tl=false;
-  const list=u.list===null?null:(tl?u.list.filter(x=>x.tools&&x.tools.length):u.list.filter(x=>histSummary(e.pid,x).length||(x.tools&&x.tools.length)||!x.tools));
-  return `<div class="modal"><div class="mb"><h2 style="margin:0 0 4px">${tl?'以前的器具':'以前的紀錄'}</h2><p class="mut" style="margin:0 0 8px">「${esc(titleOf(e))}」以前${tl?'調整過的器具':'改過的樣子'}。選一筆，會套到這一堂（${tl?'只換器具，材料不會動':'日期、班級、組數不會動；材料和器具一起換'}）。</p>
-    ${list===null?'<p class="load">找紀錄中…</p>':(list.length?list.map(x=>{const k=u.list.indexOf(x);return `<div class="card" style="margin:6px 0"><div class="cb" style="padding-top:10px"><b>${esc(x.term)}　${esc(x.date)}（${WDN[new Date(x.date+'T00:00:00Z').getUTCDay()]}）</b><small class="mut" style="display:block">${esc(x.course)}・${esc(x.cls)}${x.group?'（'+esc(x.group)+'）':''}</small>
-      <ul style="margin:6px 0;padding-left:1.2em;font-size:14px">${[...histSummary(e.pid,x),...(x.tools&&x.tools.length?toolsSummary(x.tools):[])].map(s=>`<li>${esc(s)}</li>`).join('')||'<li class="mut">（改過，但都是預設材料單已經沒有的項目）</li>'}</ul><button class="btn sm" data-a="histApply" data-k="${k}">套用到這一堂</button></div></div>`;}).join(''):`<p class="mut">這個產品，你以前沒有${tl?'調整過器具':'改過'}的紀錄。</p>`)}
+  const u=S.hu,e=S.entries[u.i];
+  const list=u.list===null?null:u.list.filter(x=>histSummary(e.pid,x).length||(x.tools&&x.tools.length));
+  return `<div class="modal"><div class="mb"><h2 style="margin:0 0 4px">以前的紀錄</h2><p class="mut" style="margin:0 0 4px">「${esc(titleOf(e))}」以前改過的樣子。選一筆，會套到這一堂（日期、班級、組數不會動；材料和器具一起換）。</p><p style="margin:0 0 8px;font-size:14px"><span style="color:#C62828;font-weight:700">紅字</span>＝跟這一堂現在不一樣的地方。</p>
+    ${list===null?'<p class="load">找紀錄中…</p>':(list.length?list.map(x=>{const k=u.list.indexOf(x);return `<div class="card" style="margin:8px 0"><div class="cb" style="padding-top:10px"><b>${esc(x.term)}　${esc(x.date)}（${WDN[new Date(x.date+'T00:00:00Z').getUTCDay()]}）</b><small class="mut" style="display:block;margin-bottom:6px">${esc(x.course)}・${esc(x.cls)}${x.group?'（'+esc(x.group)+'）':''}</small>${histView(e,x)}<button class="btn sm" style="margin-top:10px" data-a="histApply" data-k="${k}">套用到這一堂</button></div></div>`;}).join(''):`<p class="mut">這個產品，你以前沒有改過的紀錄。</p>`)}
     <div style="text-align:right;margin-top:10px"><button class="btn ghost" data-a="histNo">關閉</button></div></div></div>`;
 }
 
@@ -2125,25 +2150,25 @@ function needCheckModal(){
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px"><button class="btn ghost" data-a="needNo">關閉</button>${n.m?'<button class="btn" data-a="needGo" data-n="0">去排進度表</button>':''}${(n.w||n.t)?'<button class="btn" data-a="needGo" data-n="3">去確認重量及器具</button>':''}${!hard?'<button class="btn ghost" data-a="needForce">仍然匯出</button>':''}</div></div></div>`;
 }
 function dlAskModal(){
-  const rad=(name,k,list,cur)=>list.map(([v,n])=>`<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="radio" name="${name}" data-k="${k}" value="${v}" ${cur===v?'checked':''}> <span>${n}</span></label>`).join('');
+  const rad=(name,k,list,cur)=>list.map(([v,n])=>`<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0"><input type="radio" name="${name}" data-k="${k}" value="${v}" style="margin-top:4px" ${cur===v?'checked':''}> <span>${n}</span></label>`).join('');
   return `<div class="modal"><div class="mb"><h2 style="margin:0 0 6px">下載已匯出的檔案</h2><p class="mut" style="margin:0 0 8px">不會重新送給技士，只是把檔案下載下來。</p>
-    <b>材料單的順序</b>${rad('exporder','exporder',[['date','依日期排（同一天的再依產品）'],['course','依課程、再依日期排（每一門課輸出一個檔）'],['class','依課程、班級排（同一個班再依日期）']],S.expOrder||'date')}
+    <b>材料單的排序</b>${rad('exporder','exporder',ORD_OPTS,S.expOrder||'date')}
     ${fmtPick()}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-a="dlAskNo">取消</button><button class="btn" data-a="dlAskGo">下載</button></div></div></div>`;
 }
 function exModal(){
-  const rad=(name,k,list,cur)=>list.map(([v,n])=>`<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="radio" name="${name}" data-k="${k}" value="${v}" ${cur===v?'checked':''}> <span>${n}</span></label>`).join('');
+  const rad=(name,k,list,cur)=>list.map(([v,n])=>`<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0"><input type="radio" name="${name}" data-k="${k}" value="${v}" style="margin-top:4px" ${cur===v?'checked':''}> <span>${n}</span></label>`).join('');
   const sheets=S.exDlg==='exportSheets';
   return `<div class="modal"><div class="mb"><h2 style="margin:0 0 6px">${sheets?'匯出材料單':'匯出總表'}</h2>
-    ${sheets?`<b>材料單要怎麼分？</b>${rad('exo','exorder',[['date','依日期排（全部放在一個檔）'],['course','依課程、再依日期排（每一門課輸出一個檔，檔案內依日期排）'],['class','依課程、班級排（每一門課輸出一個檔）']],S.exOrder||'date')}`:''}
+    ${sheets?`<b>材料單的排序</b>${rad('exo','exorder',ORD_OPTS,S.exOrder||'date')}`:''}
     <b style="display:block;margin-top:8px">檔案格式</b>${rad('exf','dlfmt',[['xlsx','Excel'],['pdf','PDF'],['both','Excel 和 PDF 都要']],S.dlfmt||'xlsx')}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-a="exNo">取消</button><button class="btn" data-a="exGo">匯出</button></div></div></div>`;
 }
 function termModal(){
-  const rad=(name,k,list,cur)=>list.map(([v,n])=>`<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="radio" name="${name}" data-k="${k}" value="${v}" ${cur===v?'checked':''}> <span>${n}</span></label>`).join('');
+  const rad=(name,k,list,cur)=>list.map(([v,n])=>`<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0"><input type="radio" name="${name}" data-k="${k}" value="${v}" style="margin-top:4px" ${cur===v?'checked':''}> <span>${n}</span></label>`).join('');
   return `<div class="modal"><div class="mb"><h2 style="margin:0 0 6px">匯出整個學期（全部老師）</h2>
     <p class="mut" style="margin:0 0 8px">整個學期、所有老師已經送出的進度表加材料單，格式跟老師匯出的一樣（一堂課一張 A4）。</p>
-    <b>材料單要怎麼分？</b>${rad('tdorder','tdorder',[['date','依日期排（全部放在一個檔）'],['course','依課程、再依日期排（每一門課輸出一個檔，檔案內依日期排）'],['class','依課程、班級排（每一門課輸出一個檔）']],S.termOrder||'date')}
+    <b>材料單的排序</b>${rad('tdorder','tdorder',ORD_OPTS,S.termOrder||'date')}
     <b style="display:block;margin-top:8px">檔案格式</b>${rad('tdfmt','dlfmt',[['xlsx','Excel'],['pdf','PDF'],['both','Excel 和 PDF 都要']],S.dlfmt||'xlsx')}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-a="expTermNo">取消</button><button class="btn" data-a="expTermGo">匯出</button></div></div></div>`;
 }
