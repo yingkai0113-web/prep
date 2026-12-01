@@ -93,6 +93,10 @@ h2{font-size:20px;margin:0 0 4px}
 .sgrid th{background:#E1EFEA;font-weight:700}.sgrid th small,.sgrid td small{display:block;font-weight:700;color:var(--mut);font-size:12.5px}
 .sgrid th.wkc,.sgrid th.dtc{width:4.6em;background:#F3F7F5;font-size:15px}.sgrid th.wkc small{white-space:nowrap;font-size:12px}.sgrid th.wkc{position:sticky;left:0;z-index:2}.sgrid th.dtc{position:sticky;left:4.6em;z-index:2}.sgrid th.vac{background:#FFF1DA}.sgrid button.ad{display:block;margin:3px auto 0;border:1px dashed var(--pri);background:#fff;color:var(--pri);border-radius:6px;font-size:10px;padding:1px 3px;cursor:pointer;line-height:1.3}.sgrid th.g{font-weight:600;background:#EEF6F2}
 .sgrid td.sc{cursor:pointer;min-height:50px;height:54px}.sgrid td.me{background:#FFF6D0;box-shadow:inset 0 0 0 2px #E8A200}.sgrid td.note{background:#EEF1F0;color:#5D716B}.sgrid td.empty{color:#9DB0A8}
+.sgrid{user-select:none;-webkit-user-select:none}
+.sgrid td.bx{background:#DCE9FF !important;box-shadow:inset 0 var(--t,0) 0 #2F6FDB,inset 0 calc(-1*var(--b,0)) 0 #2F6FDB,inset var(--l,0) 0 0 #2F6FDB,inset calc(-1*var(--r,0)) 0 0 #2F6FDB !important}
+.sgrid td.bxT{--t:3px}.sgrid td.bxB{--b:3px}.sgrid td.bxL{--l:3px}.sgrid td.bxR{--r:3px}
+.sgrid td.bxc{background:#FFE9C7 !important;box-shadow:inset 0 var(--t,0) 0 #E8590C,inset 0 calc(-1*var(--b,0)) 0 #E8590C,inset var(--l,0) 0 0 #E8590C,inset calc(-1*var(--r,0)) 0 0 #E8590C !important}
 .sgrid td.sc{position:relative}.sgrid button.cp{position:absolute;top:1px;right:1px;border:0;background:rgba(255,255,255,.75);color:var(--pri);font-size:13px;line-height:1;padding:2px 4px;border-radius:5px;cursor:pointer}.sgrid td.pd{box-shadow:inset 0 0 0 2px #E39B2B}.sgrid.pm td.sc{outline:1px dashed var(--pri);outline-offset:-2px}
 .sgrid button.sw{border:1px dashed var(--pri);background:#fff;color:var(--pri);border-radius:8px;font-size:11px;padding:3px 6px;cursor:pointer}
 .gwrap{margin:0 0 14px}
@@ -339,6 +343,8 @@ function render(){
   if(S.remind)h+=remindModal();
   if(S.busyA==='trial')h+=`<div style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;display:flex;align-items:center;justify-content:center"><div style="background:#fff;border-radius:14px;padding:22px 28px;text-align:center;max-width:320px"><div style="width:38px;height:38px;border:4px solid #ddd;border-top-color:#E8590C;border-radius:50%;margin:0 auto 12px;animation:tspin 0.9s linear infinite"></div><b>${esc(S.busy||'處理中…')}</b><p class="mut" style="margin:8px 0 0">請不要關掉或重新整理頁面，完成後會自動重新載入。</p></div></div><style>@keyframes tspin{to{transform:rotate(360deg)}}</style>`;
   if(S.sc&&S.sc.dropAsk)h+=dropModal();
+  if(S.sc&&S.sc.boxAsk)h+=boxAskModal();
+  if(S.sc&&S.sc.boxConf)h+=boxConfModal();
   if(S.termDlg)h+=termModal();
   if(S.exDlg)h+=exModal();
   if(S.dlAsk)h+=dlAskModal();
@@ -352,6 +358,7 @@ function render(){
   // 重畫時保留彈出視窗裡每個捲動區的位置（勾選清單時不會跳回最上面）
   const KS='.modal .mb, .modal [style*="overflow:auto"], .modal [style*="overflow-y:auto"]',keep=$$(KS).map(e=>e.scrollTop);
   $('#app').innerHTML=h;
+  if(S.sc&&S.sc.box)applyBox();
   $$(KS).forEach((e,i)=>{if(keep[i])e.scrollTop=keep[i];});
   if(locked()&&(S.view==='extra'||(S.view==='sched'&&S.step>=3)))$$('#app .in, #app input[type=radio]').forEach(x=>{x.disabled=true;});
 }
@@ -440,7 +447,7 @@ function confirmHTML(){
   ${sc().some(e=>!S.seen.has(eKey(e)))?`<div class="spill warn">還有 ${sc().filter(e=>!S.seen.has(eKey(e))).length} 堂課的重量你還沒打勾確認過。用預設的量也可以直接送出；想再看，按「不對，回去改」。</div>`:''}
   ${sc().some(e=>!S.seen4.has(eKey(e)))?`<div class="spill warn">器具還有 ${sc().filter(e=>!S.seen4.has(eKey(e))).length} 堂課你還沒看過（用模板帶入的也可以直接送出）。</div>`:''}
   ${dup.length?`<div class="err">⚠ 有重複的課（同一天、同班、同一個產品排了兩次），請確認是不是多按了。</div>`:''}
-  ${gs.map(g=>`<div class="cg"><div class="cgh">${esc(gLabel(g))}　${g.idx.length} 堂</div>${g.idx.map(i=>{const e=S.entries[i];return `<div class="cl"><span class="${dup.includes(i)?'dup':''}">${md(e.date)}</span><span>${esc(titleOf(e))}</span><span class="mut">${fmt(e.sets)} 組</span></div>`;}).join('')}</div>`).join('')}
+  ${gs.map(g=>`<div class="cg"><div class="cgh">${esc(gLabel(g))}${(()=>{const gl=[...new Set(g.idx.map(i=>S.entries[i].group).filter(Boolean))];return gl.length?`（分組：${esc(gl.join('、'))}）`:'';})()}　${g.idx.length} 堂</div>${g.idx.map(i=>{const e=S.entries[i];return `<div class="cl"><span class="${dup.includes(i)?'dup':''}">${md(e.date)}</span><span>${esc(titleOf(e))}</span><span class="mut">${fmt(e.sets)} 組${e.group?`<b style="color:#8A5A00">（${esc(e.group)}）</b>`:''}</span></div>`;}).join('')}</div>`).join('')}
   <div class="card" style="margin:12px 0 0"><div class="cb" style="padding-top:10px"><b>匯出之後要下載什麼？</b><span class="mut" style="display:block;font-size:13px">不管選哪一個，都會送給技士。</span>
     ${(curScope()==='extra'?[['none','只匯出（不下載檔案）'],['all','匯出 ＋ 下載材料單']]:[['none','只匯出（不下載檔案）'],['schedule','匯出 ＋ 下載教學進度表'],['all','匯出 ＋ 下載教學進度表 ＋ 材料單']]).map(([v,n])=>`<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="radio" name="expwhat" data-k="expwhat" value="${v}" ${expWhat()===v?'checked':''}> <span>${n}</span></label>`).join('')}${expWhat()==='all'?`<b style="display:block;margin-top:8px">材料單的排序</b>${ORD_OPTS.map(([v,n])=>`<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0"><input type="radio" name="exporder" data-k="exporder" value="${v}" style="margin-top:4px" ${(S.expOrder||'date')===v?'checked':''}> <span>${n}</span></label>`).join('')}`:''}${expWhat()!=='none'?fmtPick():''}</div></div>
   <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px"><button class="btn ghost" data-a="sendNo">不對，回去改</button><button class="btn" data-a="sendYes">正確，送出</button></div>
@@ -621,7 +628,7 @@ function editorHTML(){
   ${d.err?`<div class="err">${esc(d.err)}</div>`:''}
   <label class="lbl">名稱</label><input class="in" data-ed="title" value="${esc(d.title)}" placeholder="例如：手工餅乾" maxlength="40">
   <div class="g2"><div><label class="lbl">份量說明（選填）</label><input class="in" data-ed="serving" value="${esc(d.serving)}" placeholder="例如：20片/組" maxlength="20"></div><div><label class="lbl">預設組數</label><input class="in" type="number" min="1" max="200" data-ed="dsets" value="${esc(d.dsets)}"></div></div>
-  ${d.kind==='custom'&&isAdmin()?`<label class="ap" style="display:flex;gap:6px;align-items:center;margin-top:12px"><input type="checkbox" data-ed="shared" ${d.shared?'checked':''}>分享給所有老師（大家都能選）</label>`:''}
+  ${d.kind==='custom'?`<label class="ap" style="display:flex;gap:6px;align-items:center;margin-top:12px"><input type="checkbox" data-ed="shared" ${d.shared?'checked':''}>放入共用材料單（所有老師都看得到）</label>`:''}
   ${(tpl||d.shared)&&isAdmin()?`<label class="lbl" style="margin-top:12px">放在哪個分類</label><select class="in" data-ed="category"><option value="">${tpl?'原本的年級':'共用（不放進年級或分類）'}</option>${GRADES.map(g=>g+'年級').concat(S.cat.categories||[]).map(c=>`<option value="${esc(c)}" ${d.category===c?'selected':''}>${esc(catLabel(c))}</option>`).join('')}</select>`:''}
   <span class="lbl" style="margin-top:14px">材料</span>${rows}
   <div style="margin-top:8px"><button class="btn sm ghost" data-a="edAddRow">＋ 加一項材料</button></div>
@@ -1230,6 +1237,10 @@ document.addEventListener('click',async ev=>{
   if(a==='scCopyClip'){
     const t=schedTable(S.sc.tab),e=S.sc.cellEd,w=e?e.w:+b.dataset.w,cl=e?e.cl:b.dataset.cl,day=e?(e.day||0):(+b.dataset.d||0),cell=schedCell(t.id,w,cl,day);
     if(!cell)return;S.sc.clip={tid:t.id,cell:cellCopy(cell),desc:cellDesc(cell),src:{w,cl,day}};S.sc.cellEd=null;return render();}
+  if(a==='bxEnd'){S.sc.box=null;S.sc.boxClip=null;return render();}
+  if(a==='bxNo'){S.sc.boxAsk=null;S.sc.boxConf=null;return render();}
+  if(a==='bxMove'||a==='bxSwap'){const d=S.sc.boxAsk;S.sc.boxAsk=null;if(!d)return render();return boxMoveSwap(a==='bxSwap',d.dr,d.dc);}
+  if(a==='bxConfYes'){const c=S.sc.boxConf;S.sc.boxConf=null;if(!c)return render();return boxApplyOps(c.ops,c.msg);}
   if(a==='dropNo'){S.sc.dropAsk=null;return render();}
   if(a==='dropCopy'||a==='dropMove'){
     const d=S.sc.dropAsk;S.sc.dropAsk=null;if(!d)return render();
@@ -1293,7 +1304,13 @@ document.addEventListener('click',async ev=>{
     let ed;
     if(cell&&cell.kind==='note')ed={kind:'note',note:cell.note,mode:'joint',label:'',groups:mkGroups(t,'joint',me)};
     else if(cell)ed={kind:'lesson',note:'',mode:cell.mode,label:cell.label||'',groups:cell.groups.map(g=>({label:g.label,teacher:g.teacher,pids:g.pids.slice(),q:''}))};
-    else ed={kind:'lesson',note:'',mode:'joint',label:'',groups:mkGroups(t,'joint',me)};
+    else{
+      const pv=prevLesson(t,cl,w,day);
+      if(pv&&pv.mode==='split'&&pv.groups.length>=2&&(t.groups||[]).length>=2){                 // 上一次實習是分組上課：這次預設也分組，老師單雙互換（產品不帶）
+        const n=pv.groups.length;
+        ed={kind:'lesson',note:'',mode:'split',label:'',groups:(t.groups||[]).map((l,i)=>({label:l,teacher:(pv.groups[(i+1)%n]||{}).teacher||'',pids:[],q:''}))};
+      }else ed={kind:'lesson',note:'',mode:'joint',label:'',groups:mkGroups(t,'joint',me)};
+    }
     S.sc.cellEd=Object.assign(ed,{tid:t.id,w,cl,day,has:!!cell,step:'kind'});return render();}
   if(a==='scSwap'||a==='scSwapFill'){                   // 接上一次有實習的那週：單雙互換，老師跟著產品走
     const t=schedTable(S.sc.tab),e=S.sc.cellEd,w=e?e.w:+b.dataset.w,cl=e?e.cl:b.dataset.cl,day=e?(e.day||0):(+b.dataset.d||0),pv=prevLesson(t,cl,w,day);
@@ -1585,6 +1602,120 @@ document.addEventListener('drop',ev=>{
   if(!cell||(d.w===w&&d.cl===cl&&d.day===day))return;
   S.sc.dropAsk={src:d,dst:{w,cl,day},cell:cellCopy(cell),had:schedCell(t.id,w,cl,day)?true:false,desc:cellDesc(cell)};render();
 });
+/* ---------- 進度表框選多格（電腦）：拖曳框起一塊；點框框＝複製，再點別的格子貼上；拖著框框放開＝移動或互換 ---------- */
+const BXSEL='.sgrid td.sc[data-w]';
+function BXG(){
+  const rows=[],seen=new Set(),t=schedTable(S.sc.tab);
+  $$(BXSEL).forEach(td=>{const k=td.dataset.w+'|'+(+td.dataset.d||0);if(!seen.has(k)){seen.add(k);rows.push({w:+td.dataset.w,d:+td.dataset.d||0});}});
+  return {rows,cols:t?t.classes.map(c=>c.cls):[]};
+}
+const bxPos=(g,td)=>({r:g.rows.findIndex(x=>x.w===+td.dataset.w&&x.d===(+td.dataset.d||0)),c:g.cols.indexOf(td.dataset.cl)});
+function applyBox(){
+  $$('.sgrid td.sc').forEach(td=>td.classList.remove('bx','bxT','bxB','bxL','bxR','bxc'));
+  const b=S.sc&&S.sc.box;if(!b||b.tid!==S.sc.tab)return;
+  const rk=b.rows.map(r=>r.w+'|'+r.d);
+  $$(BXSEL).forEach(td=>{
+    const ri=rk.indexOf(td.dataset.w+'|'+(+td.dataset.d||0)),ci=b.cols.indexOf(td.dataset.cl);if(ri<0||ci<0)return;
+    td.classList.add('bx');if(S.sc.boxClip)td.classList.add('bxc');
+    if(ri===0)td.classList.add('bxT');if(ri===rk.length-1)td.classList.add('bxB');if(ci===0)td.classList.add('bxL');if(ci===b.cols.length-1)td.classList.add('bxR');});
+}
+let BXD=null,BXSUP=0;
+document.addEventListener('mousedown',ev=>{
+  if(ev.button!==0||!S.sc||S.view!=='sched'||S.sc.cellEd||S.sc.clip||S.sc.boxClip||locked())return;
+  const td=ev.target.closest&&ev.target.closest(BXSEL);if(!td||ev.target.closest('button'))return;
+  const g=BXG(),p=bxPos(g,td);if(p.r<0||p.c<0)return;
+  const b=S.sc.box,inBox=!!(b&&b.tid===S.sc.tab&&b.rows.some(x=>x.w===g.rows[p.r].w&&x.d===g.rows[p.r].d)&&b.cols.includes(g.cols[p.c]));
+  BXD={g,r0:p.r,c0:p.c,x:ev.clientX,y:ev.clientY,moved:false,mode:inBox?'move':'sel',cur:{r:p.r,c:p.c}};
+  ev.preventDefault();
+});
+document.addEventListener('mousemove',ev=>{
+  if(!BXD)return;
+  const el=document.elementFromPoint(ev.clientX,ev.clientY),td=el&&el.closest&&el.closest(BXSEL);
+  let r=BXD.cur.r,c=BXD.cur.c;
+  if(td){const p=bxPos(BXD.g,td);if(p.r>=0&&p.c>=0){r=p.r;c=p.c;}}
+  const far=Math.abs(ev.clientX-BXD.x)+Math.abs(ev.clientY-BXD.y)>8;
+  if(!BXD.moved&&!far&&r===BXD.r0&&c===BXD.c0)return;
+  BXD.moved=true;BXD.cur={r,c};
+  if(BXD.mode==='sel'){
+    const g=BXD.g,r1=Math.min(BXD.r0,r),r2=Math.max(BXD.r0,r),c1=Math.min(BXD.c0,c),c2=Math.max(BXD.c0,c);
+    S.sc.box={tid:S.sc.tab,rows:g.rows.slice(r1,r2+1),cols:g.cols.slice(c1,c2+1)};applyBox();
+  }else document.body.style.cursor='grabbing';
+});
+document.addEventListener('mouseup',()=>{
+  if(!BXD)return;const d=BXD;BXD=null;document.body.style.cursor='';
+  if(!d.moved)return;
+  BXSUP=Date.now();
+  if(d.mode==='sel')return render();
+  const dr=d.cur.r-d.r0,dc=d.cur.c-d.c0;if(!dr&&!dc)return;
+  S.sc.boxAsk={dr,dc};render();
+});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&S.sc&&(S.sc.box||S.sc.boxClip)&&!S.sc.boxAsk&&!S.sc.boxConf&&!S.sc.cellEd){S.sc.box=null;S.sc.boxClip=null;render();}});
+document.addEventListener('click',ev=>{
+  if(Date.now()-BXSUP<400){ev.stopPropagation();ev.preventDefault();BXSUP=0;return;}
+  if(!S.sc||S.view!=='sched'||S.sc.cellEd||locked())return;
+  const td=ev.target.closest&&ev.target.closest(BXSEL);if(!td||ev.target.closest('button'))return;
+  const b=S.sc.box;if(!b||b.tid!==S.sc.tab)return;
+  const g=BXG(),p=bxPos(g,td);if(p.r<0||p.c<0)return;
+  const inBox=b.rows.some(x=>x.w===g.rows[p.r].w&&x.d===g.rows[p.r].d)&&b.cols.includes(g.cols[p.c]);
+  if(S.sc.boxClip){
+    ev.stopPropagation();ev.preventDefault();
+    const sr=g.rows.findIndex(x=>x.w===b.rows[0].w&&x.d===b.rows[0].d),sc0=g.cols.indexOf(b.cols[0]);
+    if(p.r===sr&&p.c===sc0)return;
+    const t=schedTable(S.sc.tab),ops=[];let over=0;
+    for(let i=0;i<S.sc.boxClip.grid.length;i++)for(let j=0;j<S.sc.boxClip.grid[i].length;j++){
+      const cell=S.sc.boxClip.grid[i][j],dr=g.rows[p.r+i],dc=g.cols[p.c+j];
+      if(!dr||!dc){S.err='貼過去會超出進度表的範圍（下面或右邊的格子不夠）。';return render();}
+      if(!cell)continue;
+      const had=schedCell(t.id,dr.w,dc,dr.d);if(had)over++;
+      ops.push({w:dr.w,cl:dc,day:dr.d,cell:cellCopy(cell)});}
+    const msg=`已把 ${ops.length} 格貼過去了（還沒儲存，按「儲存進度表」才會生效）。`;
+    if(over){S.sc.boxConf={ops,msg,over};return render();}
+    return boxApplyOps(ops,msg);
+  }
+  if(inBox){
+    ev.stopPropagation();ev.preventDefault();
+    const t=schedTable(S.sc.tab),grid=b.rows.map(r=>b.cols.map(cl=>{const c=schedCell(t.id,r.w,cl,r.d);return c?cellCopy(c):null;}));
+    if(!grid.some(r=>r.some(Boolean))){S.err='框起來的格子都是空的，沒有東西可以複製。';return render();}
+    S.sc.boxClip={tid:t.id,grid};render();
+  }
+},true);
+function boxApplyOps(ops,msg){
+  const t=schedTable(S.sc.tab);
+  ops.forEach(o=>stageCell(t.id,o.w,o.cl,o.day,o.cell));
+  S.sc.boxClip=null;S.sc.box=null;S.info=msg;return render();
+}
+/* 移動／互換：目標 = 框框整塊平移 dr 列、dc 欄 */
+function boxMoveSwap(swap,dr,dc){
+  const t=schedTable(S.sc.tab),b=S.sc.box,g=BXG();if(!t||!b)return render();
+  const pairs=[],key=(w,cl,d)=>w+'|'+cl+'|'+d;
+  for(const r of b.rows){const ri=g.rows.findIndex(x=>x.w===r.w&&x.d===r.d);
+    for(const cl of b.cols){const ci=g.cols.indexOf(cl),tr=g.rows[ri+dr],tc=g.cols[ci+dc];
+      if(!tr||!tc){S.err='放到那裡會超出進度表的範圍。';return render();}
+      pairs.push({s:{w:r.w,cl,d:r.d},t:{w:tr.w,cl:tc,d:tr.d}});}}
+  const srcSet=new Set(pairs.map(p=>key(p.s.w,p.s.cl,p.s.d))),dstSet=new Set(pairs.map(p=>key(p.t.w,p.t.cl,p.t.d)));
+  const get=x=>{const c=schedCell(t.id,x.w,x.cl,x.d);return c?cellCopy(c):null;};
+  if(swap){
+    if(pairs.some(p=>dstSet.has(key(p.s.w,p.s.cl,p.s.d))||srcSet.has(key(p.t.w,p.t.cl,p.t.d)))){S.err='兩個範圍有重疊，不能互換。請拖到沒有重疊的地方，或改選「移動過去」。';return render();}
+    const ops=[];pairs.forEach(p=>{const a=get(p.s),c=get(p.t);ops.push({w:p.s.w,cl:p.s.cl,day:p.s.d,cell:c},{w:p.t.w,cl:p.t.cl,day:p.t.d,cell:a});});
+    return boxApplyOps(ops,`已兩邊互換（${pairs.length} 格對 ${pairs.length} 格，還沒儲存，按「儲存進度表」才會生效）。`);
+  }
+  const snap=pairs.map(p=>({p,cell:get(p.s)})),ops=[];
+  snap.forEach(x=>ops.push({w:x.p.s.w,cl:x.p.s.cl,day:x.p.s.d,cell:null}));
+  snap.forEach(x=>ops.push({w:x.p.t.w,cl:x.p.t.cl,day:x.p.t.d,cell:x.cell}));
+  return boxApplyOps(ops,`已移動 ${pairs.length} 格，原本的位置清空（還沒儲存，按「儲存進度表」才會生效）。`);
+}
+function boxAskModal(){
+  const a=S.sc.boxAsk,b=S.sc.box,t=schedTable(S.sc.tab),g=BXG();let over=0;
+  if(b&&t){const srcSet=new Set();b.rows.forEach(r=>b.cols.forEach(cl=>srcSet.add(r.w+'|'+cl+'|'+r.d)));
+    b.rows.forEach(r=>{const ri=g.rows.findIndex(x=>x.w===r.w&&x.d===r.d);b.cols.forEach(cl=>{const tr=g.rows[ri+a.dr],tc=g.cols[g.cols.indexOf(cl)+a.dc];if(tr&&tc&&!srcSet.has(tr.w+'|'+tc+'|'+tr.d)&&schedCell(t.id,tr.w,tc,tr.d))over++;});});}
+  return `<div class="modal"><div class="mb"><h2 style="margin:0 0 6px">要移動過去，還是兩邊互換？</h2><p class="mut" style="margin:0 0 10px">框起來的 ${b?b.rows.length*b.cols.length:0} 格，往${a.dr?`${a.dr>0?'下':'上'} ${Math.abs(a.dr)} 列`:''}${a.dr&&a.dc?'、':''}${a.dc?`${a.dc>0?'右':'左'} ${Math.abs(a.dc)} 欄`:''}放。${over?`<br><b style="color:var(--err)">目標位置原本有 ${over} 格有內容，「移動過去」會把它們換掉。</b>`:''}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost" data-a="bxNo">取消</button><button class="btn" data-a="bxSwap">兩邊互換</button><button class="btn" data-a="bxMove">移動過去（原本的位置清空）</button></div></div></div>`;
+}
+function boxConfModal(){
+  const c=S.sc.boxConf;
+  return `<div class="modal"><div class="mb"><h2 style="margin:0 0 6px">目標有 ${c.over} 格已經有內容</h2><p style="margin:0 0 10px">貼過去會把這 ${c.over} 格原本的內容換掉，要換嗎？（換了也還沒儲存，可以按「放棄修改」）</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost" data-a="bxNo">不要</button><button class="btn" data-a="bxConfYes">換成複製的</button></div></div></div>`;
+}
 /* 額外材料單「課程名稱、日期」：打字時不整頁重畫，「下一步」要跟著能不能按更新 */
 function refreshBar2(){
   if(S.view!=='extra'||S.step!==2)return;
@@ -1877,7 +2008,7 @@ function gridHTML(t,H){
     const pm=!H&&S.sc.clip&&S.sc.clip.tid===t.id,wkClip=pm&&S.sc.clip.kind==='week';
     const at=`data-a="${H?'hCopyCell':wkClip?'scPasteWeek':pm?'scPaste':'scEdit'}" data-w="${w.n}" data-cl="${esc(c.cls)}" data-d="${day}"`;
     const cp=(pm||H)?'':`<button class="cp" data-a="scCopyClip" data-w="${w.n}" data-cl="${esc(c.cls)}" data-d="${day}" title="複製這一格，再點別的格子貼上">⧉</button>`;
-    const dr=H?'':` draggable="true"`;
+    const dr='';
     if(!cell){
       if(H)return `<td class="sc empty" colspan="${gN}"></td>`;
       const pv=!pm&&gl.length>=2&&prevLesson(t,c.cls,w.n,day);
@@ -1920,13 +2051,15 @@ function schedHTML(){
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 8px"><span class="mut" style="font-size:13px">${t.classes.map(c=>`${esc(c.cls)}：${daysText(clDays(c))}`).join('　')}${t.groups.length?`　分組：${esc(t.groups.join('、'))}`:''}</span>${d.canConfig?(S.sc.delAsk===t.id?`<span><button class="btn sm danger" data-a="scDelYes">確定刪除這張</button> <button class="btn sm ghost" data-a="scDelNo">取消</button></span>`:`<span><button class="btn sm ghost" data-a="scEditTable">修改上課日、分組、授課老師</button> <button class="btn sm ghost" data-a="scDelAsk">刪除</button></span>`):(t.classes.length===1?`<span><button class="btn sm ghost" data-a="scEditTable">修改上課日</button></span>`:'')}</div>
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px"><span class="mut" style="font-size:13px">${isAth(t)?(t.ext?`訓練日期：${fullDate(t.ext.from)} ～ ${fullDate(t.ext.to)}（不受學期影響）`:'訓練日期：還沒選，現在是照學期的週。選手的訓練日期可以自己訂，不受學期影響。'):(t.ext?`寒暑假加課：${fullDate(t.ext.from)} ～ ${fullDate(t.ext.to)}`:'寒暑假也要上課？')}</span><span><button class="btn sm ghost" data-a="hOpen">叫出以前的進度表</button> <button class="btn sm${isAth(t)&&!t.ext?'':' ghost'}" data-a="scExtra">${isAth(t)?'📅 選訓練日期範圍':t.ext?'修改寒暑假的週':'＋ 加寒暑假的週'}</button></span></div>
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px"><span class="mut" style="font-size:13px">${(t.teachers&&t.teachers.length)?`授課老師：${t.teachers.map(uName).map(esc).join('、')}`:(d.canConfig?'還沒指定授課老師：老師都看不到這張，請按「修改」指定授課老師，老師才能編輯。':'')}</span><span><button class="btn sm ghost" data-a="scRefresh">重新整理</button> <button class="btn sm" data-a="pOpen">匯出列印進度表</button></span></div>
-  <p class="sub" style="margin:0 0 6px">點格子來排。<span class="tg" style="background:#FFF6D0">黃色或橘框</span>是你開單的，同一班有兩位以上老師時每位老師一種底色，灰色是放假、考前複習等不排實習的。</p>`;
+  <p class="sub" style="margin:0 0 6px">點格子來排。<span class="mut">（電腦：按住左鍵在格子上拖曳，可以框起一塊，一起複製、移動或互換。）</span><span class="tg" style="background:#FFF6D0">黃色或橘框</span>是你開單的，同一班有兩位以上老師時每位老師一種底色，灰色是放假、考前複習等不排實習的。</p>`;
   const tw=tWeeks(t),hasVac=tw.some(w=>w.vac)&&!isAth(t),wf=isAth(t)?'all':(S.sc.wf||'all');
   const filt=hasVac?`<div class="seg" role="group" aria-label="看哪些週" style="margin:0 0 8px">${[['all','全部'],['sem','只看學期'],['vac','只看寒暑假']].map(([v,n])=>`<button data-a="scWf" data-v="${v}" class="${wf===v?'on':''}">${n}</button>`).join('')}</div>`:'';
   if(!tw.length)return h+`<div class="card"><div class="cb" style="padding-top:12px"><b>這張進度表還沒有週</b><p class="mut" style="margin:6px 0 0">${isAth(t)?'技藝競賽選手的訓練日期不受學期影響，請按上面的「選訓練日期範圍」，選第一週到最後一週的日期就可以了。':''}${isAth(t)||d.weeks.length?'':'這學期的開學日和結業式還沒設定。'}只想開寒暑假的單，按上面的「＋ 加寒暑假的週」，選寒暑假要上課的那一段日期就可以了，不用設定學期日期。</p></div></div>`;
   const clip=S.sc.clip&&S.sc.clip.tid===t.id?S.sc.clip:null;
   const cb=clip?`<div class="spill warn" style="flex-wrap:wrap;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:min(92vw,720px);z-index:60;box-shadow:0 4px 18px rgba(0,0,0,.28)"><span style="flex:1;min-width:10em">已複製「${esc(clip.desc)}」。${clip.kind==='week'?'點要貼上的那一週（左邊的週次，或那一週的任何一格），可以連續貼好幾週。':'點要貼上的格子，可以連續貼好幾格。'}</span><button class="btn ghost sm" data-a="scClipEnd">結束複製</button></div>`:`<p class="mut" style="margin:0 0 6px;font-size:12.5px">複製格子：點格子右上角的「⧉」再點要貼的格子；電腦上也可以直接把格子拖到別的格子。</p>`;
-  return h+filt+cb+(isAth(t)?athGridHTML(t):gridHTML(t))+`<p class="mut" style="font-size:12.5px;margin:8px 0 0">排好之後可以先按「匯出列印進度表」拿去跟老師們討論，不用送給技士。</p>`;
+  const bxn=S.sc.box&&S.sc.box.tid===t.id?S.sc.box.rows.length*S.sc.box.cols.length:0,bcl=S.sc.boxClip&&S.sc.boxClip.tid===t.id?S.sc.boxClip:null;
+  const bb=bxn&&!locked()?`<div class="spill warn" style="flex-wrap:wrap;position:fixed;bottom:${cb?72:14}px;left:50%;transform:translateX(-50%);width:min(92vw,720px);z-index:59;box-shadow:0 4px 18px rgba(0,0,0,.28)"><span style="flex:1;min-width:10em">${bcl?`已複製框起來的 <b>${bxn}</b> 格（${S.sc.box.rows.length} 列 × ${S.sc.box.cols.length} 欄）。<b>點要貼過去的格子</b>（那一格會是左上角）。`:`已框起 <b>${bxn}</b> 格（${S.sc.box.rows.length} 列 × ${S.sc.box.cols.length} 欄）。<b>點一下框框＝複製</b>；<b>按住框框拖到別處＝移動或兩邊互換</b>。`}</span><button class="btn ghost sm" data-a="bxEnd">${bcl?'結束複製':'取消框選'}</button></div>`:'';
+  return h+filt+cb+bb+(isAth(t)?athGridHTML(t):gridHTML(t))+`<p class="mut" style="font-size:12.5px;margin:8px 0 0">排好之後可以先按「匯出列印進度表」拿去跟老師們討論，不用送給技士。</p>`;
 }
 function mkGroups(t,mode,me0){
   const me=(!(t.teachers&&t.teachers.length)||t.teachers.includes(me0))?me0:'';
@@ -1942,9 +2075,21 @@ function browseList(tab){
   const l=all.filter(p=>gradeOf(p)===tab);
   return {sems:[half,half==='上'?'下':'上'].map(hh=>[hh,l.filter(p=>!p.custom&&p.sem&&p.sem[1]===hh)]).concat([['新增的',l.filter(p=>p.custom||!p.sem)]])};
 }
+/* 這個班在這張進度表其他格子已經排過的產品（單雙數組分開看；全部一起上的格子，兩組都算；正在編輯的這一格不算） */
+function usedPids(e,g){
+  const m=new Map(),out=new Set();
+  S.sc.data.cells.forEach(c=>{if(c.tableId===e.tid&&c.cls===e.cl)m.set(pkey(c.tableId,c.week,c.cls,c.day),c.cell);});
+  Object.values(pendMap()).forEach(x=>{if(x.tid===e.tid&&x.cls===e.cl)m.set(pkey(x.tid,x.week,x.cls,x.day),x.cell);});
+  m.forEach((cell,k)=>{
+    const f=k.split('|'),w=+f[1],d=+f[f.length-1]||0;
+    if(w===e.w&&d===(e.day||0))return;
+    if(!cell||cell.kind!=='lesson')return;
+    cell.groups.forEach((gg,i)=>{if(cell.mode==='split'&&e.mode==='split'&&i!==g)return;gg.pids.forEach(pid=>out.add(pid));});});
+  return out;
+}
 function resHTML(g){
   const e=S.sc.cellEd,gr=e.groups[g],q=(gr.q||'').trim().toLowerCase(),chosen=new Set(gr.pids);
-  const btn=p=>`<button data-a="scAddP" data-g="${g}" data-p="${esc(p.pid)}">＋ ${esc(p.title)} <small>${esc(p.serving||'')}</small></button>`;
+  const used=usedPids(e,g),btn=p=>{const u=used.has(p.pid);return `<button data-a="scAddP" data-g="${g}" data-p="${esc(p.pid)}"${u?' style="background:#FFF3B0"':''}>＋ ${esc(p.title)} <small>${esc(p.serving||'')}</small>${u?' <b style="color:#8A5A00">(已選)</b>':''}</button>`;};
   const newBtn=`<button class="btn sm ghost" style="margin-top:6px" data-a="scNewProd" data-g="${g}">找不到？自己建一張新的材料單${q?`「${esc(gr.q.trim())}」`:''}</button>`;
   if(q){
     const list=usableProducts().filter(p=>!chosen.has(p.pid)&&p.title.toLowerCase().includes(q)).slice(0,20);

@@ -598,11 +598,12 @@ function apiSaveCustom(rec) {
       if (idx < 0) throw new Error('找不到這張材料單。');
       var wasShared = str_(values[idx][7]) === '是';
       if (!(str_(values[idx][1]).toLowerCase() === me.email || (admin && wasShared))) throw new Error('這張材料單不是你建立的，不能修改。');
-      shared = admin ? (rec.shared ? '是' : '') : (wasShared ? '是' : '');
+      var isOwner = str_(values[idx][1]).toLowerCase() === me.email;
+      shared = (isOwner || admin) ? (rec.shared ? '是' : '') : (wasShared ? '是' : '');           // 建立者本人可以放進、也可以拿出共用材料單
     } else {
       clean.pid = '自-' + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
       idx = Math.max(values.length, 1);
-      shared = admin && rec.shared ? '是' : '';
+      shared = rec.shared ? '是' : '';
     }
     var owner = idx < values.length ? str_(values[idx][1]).toLowerCase() : me.email;
     L_assignRowIds(clean.pid, clean.items);
