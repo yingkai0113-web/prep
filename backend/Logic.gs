@@ -1012,7 +1012,7 @@ function L_cleanSlots(raw, allPids) {
 function L_cleanCell(raw, table, products, emails, me, okPids) {
   raw = raw || {};
   if (raw.kind === 'note') {
-    var note = L_safeText(raw.note, 40);
+    var note = L_safeText(raw.note, 80);
     if (!note) throw new Error('請填內容，例如：教師節放假、考前複習');
     var nc = { kind: 'note', note: note }, ns = L_cleanSlots(raw.slots, []);
     if (ns.length) nc.slots = ns;
@@ -1114,9 +1114,10 @@ function L_docSchedule(table, weeks, cells, ctx) {
     return out.sort();
   };
   var multi = single && (regD.length > 1 || weeks.some(function (w) { return rowDays(w).length > 1; }));
-  var nCols = 2 + classes.length * gN, rows = [], merges = [], heights = {};
+  var nCols = 2 + classes.length * gN + (single ? 1 : 0), rows = [], merges = [], heights = {};
   var cw = [4.5, 11], per = classes.length >= 3 ? 26 : 38;
   classes.forEach(function () { for (var g = 0; g < gN; g++) cw.push(per / gN * (gN > 1 ? 1.0 : 1)); });
+  if (single) cw.push(12);
   var R = function (arr, h) { rows.push(arr); if (h) heights[rows.length - 1] = h; return rows.length - 1; };
   var title = (ctx.term ? ctx.term + ' ' : '') + table.course + '　教學進度表';
   var r = R([T(title, { sz: 17, b: 1, al: 'c' })], 30); merges.push([r, 0, r, nCols - 1]);
@@ -1128,10 +1129,13 @@ function L_docSchedule(table, weeks, cells, ctx) {
     for (var g = 1; g < gN; g++) rows[h1][col + g] = T('', HD);
     if (gN > 1) merges.push([h1, col, h1, col + gN - 1]);
   });
+  if (single) rows[h1][nCols - 1] = T('備註', HD);
   if (gN > 1) {
     var h2 = R([T('', HD), T('', HD)]);
     classes.forEach(function (c, ci) { labels.forEach(function (lb, g) { rows[h2][2 + ci * gN + g] = T(lb, HD); }); });
+    if (single) rows[h2][nCols - 1] = T('', HD);
     merges.push([h1, 0, h2, 0], [h1, 1, h2, 1]);
+    if (single) merges.push([h1, nCols - 1, h2, nCols - 1]);
   }
   var WDN = '日一二三四五六日', wkStart = rows.length, rowNeed = {};
   weeks.forEach(function (w) {
@@ -1140,6 +1144,7 @@ function L_docSchedule(table, weeks, cells, ctx) {
       var row = [T(di === 0 ? w.n : '', { al: 'c', bd: BD }), T(multi ? L_md2(L_addDays(w.mon, d - 1)) + '（' + WDN.charAt(d % 7) + '）' + (regD.indexOf(d) < 0 ? ' 加練' : '') : w.label, { al: 'c', bd: BD, sz: 10 })], ri = rows.length;
       for (var k = 2; k < nCols; k++) row[k] = T('', { bd: BD });
       rows.push(row); heights[ri] = ctx.rowH || (multi ? 30 : 32);
+      if (single && di === 0) { var rmc = cells[L_cellKey(w.n, classes[0].cls, 8)]; if (rmc && rmc.kind === 'note') { row[nCols - 1] = T(rmc.note, { al: 'c', bd: BD, wrap: 1, sz: 10 }); var rmn = Math.ceil(String(rmc.note).length * 2.1 / 12) * 13 * dr.length / dr.length; rowNeed[ri] = Math.max(rowNeed[ri] || 0, rmn / dr.length + 6); } if (dr.length > 1) merges.push([ri, nCols - 1, ri + dr.length - 1, nCols - 1]); }
       if (di === dr.length - 1 && dr.length > 1) merges.push([ri - di, 0, ri, 0]);
       classes.forEach(function (c, ci) {
         var cell = cells[L_cellKey(w.n, c.cls, multi ? dayKey(c, d) : 0)], col = 2 + ci * gN;

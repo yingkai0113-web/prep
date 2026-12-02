@@ -101,7 +101,7 @@ h2{font-size:20px;margin:0 0 4px}
 .sgrid td.bxdT{--dt:4px}.sgrid td.bxdB{--db:4px}.sgrid td.bxdL{--dl:4px}.sgrid td.bxdR{--dr:4px}
 #bxtip{position:fixed;z-index:80;pointer-events:none;background:#1B7F4B;color:#fff;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:700;box-shadow:0 3px 12px rgba(0,0,0,.35);max-width:260px}
 #bxtip.bad{background:#C62828}
-.sgrid td.sc{position:relative}.sgrid button.cp{position:absolute;top:1px;right:1px;border:0;background:rgba(255,255,255,.75);color:var(--pri);font-size:13px;line-height:1;padding:2px 4px;border-radius:5px;cursor:pointer}.sgrid td.pd{box-shadow:inset 0 0 0 2px #E39B2B}.sgrid.pm td.sc{outline:1px dashed var(--pri);outline-offset:-2px}
+.sgrid td.rmk{min-width:8em;max-width:15em;font-size:13px;vertical-align:middle;text-align:center;cursor:pointer;background:#FFFDF2;word-break:break-all;white-space:pre-wrap}.sgrid td.rmk.pd{background:#FFE9A8}.sgrid td.rmk.e{color:#B7C4BE}.sgrid td.sc{position:relative}.sgrid button.cp{position:absolute;top:1px;right:1px;border:0;background:rgba(255,255,255,.75);color:var(--pri);font-size:13px;line-height:1;padding:2px 4px;border-radius:5px;cursor:pointer}.sgrid td.pd{box-shadow:inset 0 0 0 2px #E39B2B}.sgrid.pm td.sc{outline:1px dashed var(--pri);outline-offset:-2px}
 .sgrid button.sw{border:1px dashed var(--pri);background:#fff;color:var(--pri);border-radius:8px;font-size:11px;padding:3px 6px;cursor:pointer}
 .gwrap{margin:0 0 14px}
 .gh{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:var(--pri);color:#fff;border:0;border-radius:12px;padding:11px 14px;font:inherit;cursor:pointer;gap:8px}
@@ -1369,6 +1369,9 @@ document.addEventListener('click',async ev=>{
   if(a==='scDayGo'){
     const t=schedTable(S.sc.tab),w=S.sc.dayPick.w,c=t.classes[0],day=+b.dataset.n;S.sc.dayPick=null;
     S.sc.cellEd={kind:'lesson',note:'',mode:'joint',label:'',groups:mkGroups(t,'joint',S.user.email),tid:t.id,w,cl:c.cls,day,has:false,step:'kind'};return render();}
+  if(a==='scRem'){if(locked())return;const t=schedTable(S.sc.tab),w=+b.dataset.w,cl=b.dataset.cl,c=schedCell(t.id,w,cl,8);S.sc.box=null;S.sc.remEd={tid:t.id,w,cl,text:c&&c.kind==='note'?c.note:''};render();setTimeout(()=>{const x=$('#remTxt');if(x)x.focus();},30);return;}
+  if(a==='remNo'){S.sc.remEd=null;return render();}
+  if(a==='remOk'||a==='remClear'){const e=S.sc.remEd;if(!e)return;const v=a==='remClear'?'':(e.text||'').trim().slice(0,80);stageCell(e.tid,e.w,e.cl,8,v?{kind:'note',note:v}:null);S.sc.remEd=null;return render();}
   if(a==='scEdit'){
     const t=schedTable(S.sc.tab),w=+b.dataset.w,cl=b.dataset.cl,day=+b.dataset.d||0,cell=schedCell(t.id,w,cl,day),me=S.user.email;
     let ed;
@@ -1874,7 +1877,7 @@ function refreshBar2(){
   const l=S.entries.filter(e=>!e.sid),ok=l.length>0&&entriesOk('extra'),btn=$('.bar button'),sp=$('.bar .mut');
   if(btn)btn.disabled=!ok;if(sp)sp.textContent=ok?`共 ${l.length} 堂`:'每一堂都要填課程名稱和日期';
 }
-document.addEventListener('input',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.k==='tcQ'){S.tcQ=t.value;const q=t.value.trim().toLowerCase();$$('.tcrow').forEach(r=>{r.style.display=q&&r.dataset.tt.indexOf(q)<0?'none':'';});}});
+document.addEventListener('input',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.k==='remText'&&S.sc&&S.sc.remEd)S.sc.remEd.text=t.value;if(t&&t.dataset&&t.dataset.k==='tcQ'){S.tcQ=t.value;const q=t.value.trim().toLowerCase();$$('.tcrow').forEach(r=>{r.style.display=q&&r.dataset.tt.indexOf(q)<0?'none':'';});}});
 document.addEventListener('input',()=>{setTimeout(refreshPill,0);setTimeout(refreshBar2,0);});
 document.addEventListener('input',ev=>{
   const t=ev.target;
@@ -2202,6 +2205,8 @@ function gridHTML(t,H){
     if(!single)return [0];const c=t.classes[0],out=reg.slice();
     for(let x=1;x<=7;x++)if(!reg.includes(x)&&cellAt(w.n,c.cls,x))out.push(x);
     return out.sort((a,b)=>a-b);};
+  const remTd=(w,n)=>{const c=t.classes[0],cell=cellAt(w.n,c.cls,8),txt=cell&&cell.kind==='note'?cell.note:'',pd=!H&&pendMap()[pkey(t.id,w.n,c.cls,8)];
+    return `<td class="rmk${pd?' pd':''}${txt?'':' e'}" rowspan="${n}" ${H?'':`data-a="scRem" data-w="${w.n}" data-cl="${esc(c.cls)}"`}>${txt?esc(txt):(H?'':'＋備註')}</td>`;};
   const TSH=['#DDEBFF','#FFE0E0','#DFF3D8','#F0DEFA','#FFE6CC','#D8F3F0'];                    // 同一班有兩位以上老師時，每位老師一種底色（和列印出來的分法一樣）
   const tchAll=[];(H?H.weeks:tWeeks(t)).forEach(w=>t.classes.forEach(c=>{for(let x=0;x<=7;x++){const cl=cellAt(w.n,c.cls,x);if(cl&&cl.kind!=='note'&&cl.groups)cl.groups.forEach(g=>{if(g.teacher&&g.pids&&g.pids.length){if(!tchAll.includes(g.teacher))tchAll.push(g.teacher);}});}}));
   const shade=(cl,tc)=>{const l=tchAll;if(l.length<2||!tc)return '';const i=l.indexOf(tc);return i<0?'':` style="background:${TSH[i%TSH.length]}"`;};
@@ -2228,11 +2233,11 @@ function gridHTML(t,H){
     const dr=perDay?rowDays(w):[0];
     dr.forEach((x,di)=>{
       const ex=perDay&&!reg.includes(x);
-      rows+=`<tr>${di===0?`<th class="wkc ${w.vac?'vac':''}" rowspan="${dr.length}" ${!H&&S.sc.clip&&S.sc.clip.tid===t.id&&S.sc.clip.kind==='week'?`data-a="scPasteWeek" data-w="${w.n}" style="cursor:pointer"`:''}>${w.vac?'假':w.n}${H?`<button class="ad" data-a="hCopyWeek" data-w="${w.n}" title="複製這一週（全部班級）">⧉整週</button>`:(perDay&&d.canEditCells!==false?`<button class="ad" data-a="scAddDay" data-w="${w.n}" title="這一週額外加一天">＋日</button>`:'')}${perDay?'<small>'+md(w.mon)+'起</small>':`<small>${w.label.replace('~','<br>~')}</small>`}</th>`:''}${perDay?`<th class="dtc">${md(addDays(w.mon,x-1))}${ex?'<small>加練</small>':''}</th>`:''}${t.classes.map(c=>td(w,c,x)).join('')}</tr>`;
+      rows+=`<tr>${di===0?`<th class="wkc ${w.vac?'vac':''}" rowspan="${dr.length}" ${!H&&S.sc.clip&&S.sc.clip.tid===t.id&&S.sc.clip.kind==='week'?`data-a="scPasteWeek" data-w="${w.n}" style="cursor:pointer"`:''}>${w.vac?'假':w.n}${H?`<button class="ad" data-a="hCopyWeek" data-w="${w.n}" title="複製這一週（全部班級）">⧉整週</button>`:(perDay&&d.canEditCells!==false?`<button class="ad" data-a="scAddDay" data-w="${w.n}" title="這一週額外加一天">＋日</button>`:'')}${perDay?'<small>'+md(w.mon)+'起</small>':`<small>${w.label.replace('~','<br>~')}</small>`}</th>`:''}${perDay?`<th class="dtc">${md(addDays(w.mon,x-1))}${ex?'<small>加練</small>':''}</th>`:''}${t.classes.map(c=>td(w,c,x)).join('')}${single&&di===0?remTd(w,dr.length):''}</tr>`;
     });
   });
   const many=!H&&t.classes.length*gN>4,ncol=t.classes.length*gN;
-  return `<div class="sgw"><table class="sgrid ${S.sc.clip&&S.sc.clip.tid===t.id?'pm':''} ${devEff()==='pc'&&matchMedia('(pointer:coarse)').matches?'bxm':''}" ${many?`style="width:${Math.round(62+(perDay?74:0)+ncol*(gN>1?72:92))}px;max-width:none"`:''}><colgroup><col style="width:3.9em">${perDay?'<col style="width:4.6em">':''}${many?Array(ncol).fill(`<col style="width:${gN>1?72:92}px">`).join(''):''}</colgroup><thead><tr><th rowspan="${gN>1?2:1}">週</th>${perDay?`<th rowspan="${gN>1?2:1}">日</th>`:''}${t.classes.map(c=>{const ws=(H?H.weeks:tWeeks(t)),nd=perDay?clDays(c).length:1;let tot=0,used=0;ws.forEach(w=>{if(!w.vac)tot+=nd;for(let x=0;x<=7;x++){const cl=cellAt(w.n,c.cls,x);if(!cl)continue;if(cl.kind!=='note')used++;else if(!w.vac)tot--;}});return `<th colspan="${gN}">${esc(c.cls)}<span style="font-weight:500;font-size:13px">（可排 ${tot}${H?'':`・已排 ${used}・剩 ${Math.max(0,tot-used)}`}）</span><small>${daysText(clDays(c),true)}</small></th>`}).join('')}</tr>${gN>1?`<tr>${t.classes.map(()=>gl.map(l=>`<th class="g">${esc(l)}</th>`).join('')).join('')}</tr>`:''}</thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="sgw"><table class="sgrid ${S.sc.clip&&S.sc.clip.tid===t.id?'pm':''} ${devEff()==='pc'&&matchMedia('(pointer:coarse)').matches?'bxm':''}" ${many?`style="width:${Math.round(62+(perDay?74:0)+ncol*(gN>1?72:92))}px;max-width:none"`:''}><colgroup><col style="width:3.9em">${perDay?'<col style="width:4.6em">':''}${many?Array(ncol).fill(`<col style="width:${gN>1?72:92}px">`).join(''):''}</colgroup><thead><tr><th rowspan="${gN>1?2:1}">週</th>${perDay?`<th rowspan="${gN>1?2:1}">日</th>`:''}${t.classes.map(c=>{const ws=(H?H.weeks:tWeeks(t)),nd=perDay?clDays(c).length:1;let tot=0,used=0;ws.forEach(w=>{if(!w.vac)tot+=nd;for(let x=0;x<=7;x++){const cl=cellAt(w.n,c.cls,x);if(!cl)continue;if(cl.kind!=='note')used++;else if(!w.vac)tot--;}});return `<th colspan="${gN}">${esc(c.cls)}<span style="font-weight:500;font-size:13px">（可排 ${tot}${H?'':`・已排 ${used}・剩 ${Math.max(0,tot-used)}`}）</span><small>${daysText(clDays(c),true)}</small></th>`}).join('')}${single?`<th rowspan="${gN>1?2:1}">備註</th>`:''}</tr>${gN>1?`<tr>${t.classes.map(()=>gl.map(l=>`<th class="g">${esc(l)}</th>`).join('')).join('')}</tr>`:''}</thead><tbody>${rows}</tbody></table></div>`;
 }
 function schedHTML(){
   const d=S.sc.data;
@@ -2240,6 +2245,7 @@ function schedHTML(){
   const de=S.sc.datesEd;
   let h=`<div style="margin:0 0 8px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px"><span><b>${esc(d.term)}</b> ${d.start&&d.end?`<span class="mut">${fullDate(d.start)} ～ ${fullDate(d.end)}（${d.weeks.length} 週）</span>`:'<span style="color:var(--err)">還沒設定開學日和結業式</span>'}</span></div>
     ${(!d.start&&!d.canConfig?'<p class="mut" style="margin:6px 0 0">請技士、科主任或管理者先設定開學日和結業式。</p>':'')}</div>`;
+  if(S.sc.remEd){const e=S.sc.remEd;h+=`<div class="modal"><div class="mb" style="max-width:440px"><h3 style="margin:0 0 8px">第 ${e.w} 週備註</h3><textarea class="in" id="remTxt" rows="3" maxlength="80" style="width:100%" data-k="remText" placeholder="例如：段考週、補課、要帶圍裙（最多 80 字）">${esc(e.text)}</textarea><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" data-a="remOk">確定</button><button class="btn ghost" data-a="remClear">清除備註</button><button class="btn ghost" data-a="remNo">取消</button></div></div></div>`;}
   const pc=pendCount();
   if(!pc&&(S.sc.redo||[]).length)h+=`<div class="spill" style="flex-wrap:wrap"><span style="flex:1">已復原。復原過頭的話，可以按右邊取消復原（Ctrl+Y）。</span><button class="btn ghost sm" data-a="scRedo">↷ 取消復原</button></div>`;
   if(pc)h+=`<div class="spill warn" style="flex-wrap:wrap;position:sticky;top:0;z-index:6"><span style="flex:1;min-width:11em">✎ 有 <b>${pc}</b> 格改了還沒儲存。<b>按「儲存進度表」才會生效</b>，排給老師的材料單才會出現。</span><button class="btn sm" data-a="scSave" ${S.busy?'disabled':''}>${S.busy||'儲存進度表'}</button><button class="btn ghost sm" data-a="scRedo" ${(S.sc.redo||[]).length?'':'disabled'}>↷ 取消復原</button><button class="btn ghost sm" data-a="scUndo" ${(S.sc.undo||[]).length?'':'disabled'}>↶ 復原上一步</button><button class="btn ghost sm" data-a="scDiscard">放棄修改</button></div>`;

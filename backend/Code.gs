@@ -1225,7 +1225,8 @@ function apiScheduleSaveCells(tableId, changes, force) {
     if (!wok[w]) throw new Error(where + '：這一週不在這張進度表裡。');
     if (!tc) throw new Error('這張進度表沒有「' + cls + '」。');
     var days = L_classDays(tc), multi = days.length > 1, day = Number(ch.day) || 0;
-    if (day < 0 || day > 7) throw new Error(where + '：這一天不在一週裡。');
+    if (day < 0 || day > 8) throw new Error(where + '：這一天不在一週裡。');
+    if (day === 8 && (t.classes.length !== 1 || (ch.cell && ch.cell.kind !== 'note'))) throw new Error(where + '：備註只有單一班級的進度表才有。');
     if (multi && !day) throw new Error(where + '：這個班每天上課，要指定是哪一天。');
     if (!multi && day === days[0]) day = 0;
     if (day > 0 && days.indexOf(day) < 0 && t.classes.length !== 1) throw new Error(where + '：加練只有在這張進度表只有一個班的時候才能用。');
@@ -1263,7 +1264,8 @@ function apiScheduleSaveCell(tableId, week, cls, cell, day) {
   var tc = t.classes.filter(function (c) { return c.cls === cls; })[0];
   if (!tc) throw new Error('這張進度表沒有「' + cls + '」。');
   var days = L_classDays(tc), multi = days.length > 1; day = Number(day) || 0;
-  if (day < 0 || day > 7) throw new Error('這一天不在一週裡。');
+  if (day < 0 || day > 8) throw new Error('這一天不在一週裡。');
+  if (day === 8 && (t.classes.length !== 1 || (cell && cell.kind !== 'note'))) throw new Error('備註只有單一班級的進度表才有。');
   if (multi && !day) throw new Error('這一天不是「' + cls + '」的上課日。');
   if (!multi && day === days[0]) day = 0;                                                       // 只有一天上課的班，平常那一天的格子存成 0
   if (day > 0 && days.indexOf(day) < 0 && t.classes.length !== 1) throw new Error('加練（平常上課日以外的一天）只有在這張進度表只有一個班的時候才能用。');
@@ -1326,7 +1328,7 @@ function apiExportScheduleTables(tableIds, overlay, mine, blank, a5, a6) {
     if (blank !== true) cells.forEach(function (x) { if (x.tableId === t.id) map[L_cellKey(x.week, x.cls, x.day || 0)] = x.cell; });
     (blank !== true && Array.isArray(overlay[t.id]) ? overlay[t.id] : []).forEach(function (ch) {                    // 還沒儲存的修改疊上去；不合規則的略過
       var w = Number(ch && ch.week), cls = String(ch && ch.cls || ''), tc = t.classes.filter(function (c) { return c.cls === cls; })[0], day = Number(ch && ch.day) || 0;
-      if (!wk[w] || !tc || day < 0 || day > 7) return;
+      if (!wk[w] || !tc || day < 0 || day > 8 || (day === 8 && t.classes.length !== 1)) return;
       var days = L_classDays(tc); if (days.length === 1 && day === days[0]) day = 0; if (days.length > 1 && !day) return;
       var key = L_cellKey(w, cls, day);
       if (!ch.cell) { delete map[key]; return; }
