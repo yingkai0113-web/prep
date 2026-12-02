@@ -333,7 +333,7 @@ function render(){
   if(!S.user){return;}
   if(S.selActive){S.pendRender=1;return;}                    // 下拉選單正在展開：現在重畫會讓它縮回去，等選完或離開再畫
   let h=`<div class="top"><div class="brand"><span class="logo">料</span>員林農工材料單系統<span class="term">${esc(S.term)}</span></div><div class="who"><b>${esc(S.user.name)}</b><span class="role">${esc(S.user.role)}</span>${realStaff()?`<button class="linkb" style="font-size:12px;font-weight:600" data-a="asT">${S.asT?'回到管理模式':'切換成老師模式'}</button>`:''}<button class="linkb" style="font-size:12px;font-weight:400" data-a="helpToggle">${HELP()?'隱藏說明':'顯示說明'}</button><select data-dev="1" aria-label="介面" style="font-size:12px;padding:1px 2px;border:1px solid #ccc;border-radius:6px;background:#fff"><option value="auto" ${DEVP()==='auto'?'selected':''}>介面：自動（${devEff()==='phone'?'手機':'電腦'}）</option><option value="phone" ${DEVP()==='phone'?'selected':''}>手機／平板</option><option value="pc" ${DEVP()==='pc'?'selected':''}>電腦</option></select><button class="linkb" style="font-size:12px;font-weight:400" data-a="signout">切換帳號</button></div></div>`;
-  if(S.trial)h+=`<div style="background:#E8590C;color:#fff;padding:8px 12px;border-radius:8px;margin:8px 0;font-weight:700;text-align:center">⚠ 目前是「試用頁面」：這裡的資料是測試用的，怎麼改、刪都不會影響正式資料。${realStaff()?'<button class="btn sm" style="margin-left:8px;background:#fff;color:#E8590C" data-a="trialMine">只有我回到正式頁面</button>':''}</div>`;
+  if(S.trial)h+=`<div style="background:#E8590C;color:#fff;padding:8px 12px;border-radius:8px;margin:8px 0;font-weight:700;text-align:center">⚠ 目前是「試用頁面」：這裡的資料是測試用的，怎麼改、刪都不會影響正式資料。${realStaff()?'<button class="btn sm" style="margin-left:8px;background:#fff;color:#E8590C" data-a="trialMine">只有我回到正式頁面</button><button class="btn sm" style="margin-left:6px;background:#fff;color:#E8590C" data-a="trialOff">大家都回到正式頁面</button>':''}</div>`;
   else if(S.trialOn&&REALP())h+=`<div style="background:#1971C2;color:#fff;padding:8px 12px;border-radius:8px;margin:8px 0;font-weight:700;text-align:center">目前只有你在看「正式頁面」，其他人還在試用頁面。<button class="btn sm" style="margin-left:8px;background:#fff;color:#1971C2" data-a="trialBack">回到試用頁面</button></div>`;
   const views=S.asT?[['sched','教學進度表'],S.extraOpen&&['extra','額外材料單']].filter(Boolean):[['sched','教學進度表'],canPlan()&&['extra','額外材料單'],canTech()&&['status','教學進度表管理'],canTech()&&['tech','每週材料總量'],canTech()&&['arch','查詢舊資料'],isAdmin()&&['admin','後台']].filter(Boolean);
   if(views.length>1)h+=`<div class="tabs">${views.map(([v,n])=>`<button data-a="view" data-v="${v}" class="${S.view===v?'on':''}">${n}</button>`).join('')}</div>`;
@@ -1230,6 +1230,8 @@ document.addEventListener('click',async ev=>{
   if(a==='scUndo')return scUndo();
   if(a==='scRedo')return scRedo();
   if(a==='entRedo')return entRedo();
+  if(a==='entSave'){await saveDraft();S.info='已儲存。';return render();}
+  if(a==='entDiscard'){if(!ENT_U.length)return;const x=ENT_U[0];ENT_U=[];ENT_R=[];S.entries=JSON.parse(x);ENT_LAST=x;S.sel=new Set(S.entries.map(e=>K(e.dept,e.course,e.pid)));S.info='已放棄這一輪的修改。';return render();}
   if(a==='entUndo')return entUndo();
   if(a==='scDiscard'){S.sc.undo=[];S.sc.redo=[];S.sc.pend={};S.info='已放棄還沒儲存的修改。';return render();}
   if(a==='scRefresh'){await quietSched();S.info=pendCount()?'已更新。你還沒儲存的修改還在；如果別人改了同一格，儲存時會提醒你。':'已更新成最新的進度表。';return render();}
@@ -1995,14 +1997,14 @@ let ENT_LAST=null,ENT_U=[],ENT_R=[],entT=0;
 const entSnap=()=>JSON.stringify(S.entries||[]);
 const entUndoOn=()=>ENT_U.length&&((S.view==='sched'&&S.step===3)||(S.view==='extra'&&(S.step===2||S.step===3)))&&!S.ed&&!S.sc.cellEd;
 function updUndoBtn(){
-  ['entUndo','entRedo'].forEach(id=>{const o=document.getElementById(id);if(o)o.remove();});
+  const old=document.getElementById('entStrip');if(old)old.remove();
   const on=((S.view==='sched'&&S.step===3)||(S.view==='extra'&&(S.step===2||S.step===3)))&&!S.ed&&!S.sc.cellEd;
-  if(!on||!(ENT_U.length||ENT_R.length))return;
-  const bar=$('.bar > div');if(!bar)return;
-  const mk=(id,txt,act)=>{const b=document.createElement('button');b.id=id;b.className='btn ghost';b.dataset.a=act;b.style.marginRight='8px';b.textContent=txt;return b;};
-  const first=bar.querySelector('button');
-  if(ENT_U.length)bar.insertBefore(mk('entUndo','↶ 復原上一步','entUndo'),first);
-  if(ENT_R.length)bar.insertBefore(mk('entRedo','↷ 取消復原','entRedo'),first);
+  if(!on)return;
+  const app=$('#app');if(!app)return;
+  const d=document.createElement('div');d.id='entStrip';d.className='spill';d.style.cssText='flex-wrap:wrap;position:sticky;top:0;z-index:6;background:#FFF4D6;border:1px solid #F3D78A;gap:8px;align-items:center';
+  const dirtyNow=ENT_U.length>0;
+  d.innerHTML=`<span style="flex:1;min-width:11em">✎ ${S.draftErr?'⚠ 草稿沒存到：'+esc(S.draftErr):(dirty()?'正在自動存草稿…':'改動會自動存成草稿')}</span><button class="btn sm" data-a="entSave" ${dirty()?'':'disabled'}>儲存</button><button class="btn ghost sm" data-a="entRedo" ${ENT_R.length?'':'disabled'}>↷ 取消復原</button><button class="btn ghost sm" data-a="entUndo" ${ENT_U.length?'':'disabled'}>↶ 復原上一步</button><button class="btn ghost sm" data-a="entDiscard" ${dirtyNow?'':'disabled'}>放棄修改</button>`;
+  app.insertBefore(d,app.firstChild);
 }
 function entWatch(){
   clearTimeout(entT);
@@ -2226,7 +2228,7 @@ function schedHTML(){
     ${(!d.start&&!d.canConfig?'<p class="mut" style="margin:6px 0 0">請技士、科主任或管理者先設定開學日和結業式。</p>':'')}</div>`;
   const pc=pendCount();
   if(!pc&&(S.sc.redo||[]).length)h+=`<div class="spill" style="flex-wrap:wrap"><span style="flex:1">已復原。復原過頭的話，可以按右邊取消復原（Ctrl+Y）。</span><button class="btn ghost sm" data-a="scRedo">↷ 取消復原</button></div>`;
-  if(pc)h+=`<div class="spill warn" style="flex-wrap:wrap;position:sticky;top:0;z-index:6"><span style="flex:1;min-width:11em">✎ 有 <b>${pc}</b> 格改了還沒儲存。<b>按「儲存進度表」才會生效</b>，排給老師的材料單才會出現。</span><button class="btn sm" data-a="scSave" ${S.busy?'disabled':''}>${S.busy||'儲存進度表'}</button><button class="btn ghost sm" data-a="scUndo" ${(S.sc.undo||[]).length?'':'disabled'}>↶ 復原上一步</button>${(S.sc.redo||[]).length?'<button class="btn ghost sm" data-a="scRedo">↷ 取消復原</button>':''}<button class="btn ghost sm" data-a="scDiscard">放棄修改</button></div>`;
+  if(pc)h+=`<div class="spill warn" style="flex-wrap:wrap;position:sticky;top:0;z-index:6"><span style="flex:1;min-width:11em">✎ 有 <b>${pc}</b> 格改了還沒儲存。<b>按「儲存進度表」才會生效</b>，排給老師的材料單才會出現。</span><button class="btn sm" data-a="scSave" ${S.busy?'disabled':''}>${S.busy||'儲存進度表'}</button><button class="btn ghost sm" data-a="scRedo" ${(S.sc.redo||[]).length?'':'disabled'}>↷ 取消復原</button><button class="btn ghost sm" data-a="scUndo" ${(S.sc.undo||[]).length?'':'disabled'}>↶ 復原上一步</button><button class="btn ghost sm" data-a="scDiscard">放棄修改</button></div>`;
   if(!d.weeks.length&&!d.tables.some(x=>x.weeks&&x.weeks.length))return h;
   if(!d.tables.length)return h+`<p class="sub">這學期還沒有進度表。${d.canConfig?'請到「教學進度表管理」分頁設定。':'請技士、科主任、管理者先設定這學期要有哪些進度表。'}</p>`;
   let t=schedTable(S.sc.tab)||d.tables[0];S.sc.tab=t.id;
