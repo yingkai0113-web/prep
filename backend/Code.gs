@@ -1522,8 +1522,8 @@ function apiTeacherCustoms() {
     var p = cat.products[cu.pid];
     out.push({ pid: cu.pid, owner: cu.owner, ownerName: cu.ownerName, title: cu.title, serving: cu.serving, dsets: cu.dsets, shared: cu.shared,
       category: p ? (p.category || '') : '',
-      items: (cu.items || []).map(function (i) { return { raw: i.std || i.raw, per: i.per, total: i.total, unit: i.unit, kind: i.kind }; }),
-      tools: (cu.tools || []).length });
+      items: (cu.items || []).map(function (i) { return { raw: i.std || i.raw, per: i.per, total: i.total, unit: i.unit, kind: i.kind, note: i.note || '' }; }),
+      tools: (cu.tools || []).map(function (t) { return { who: t.who || '', name: t.name || '', qty: t.qty || '' }; }) });
   });
   return { list: out, grades: GRADE_CATS, categories: categories_() };
 }
