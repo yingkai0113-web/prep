@@ -2259,7 +2259,7 @@ function gridHTML(t,H){
     const dr=perDay?rowDays(w):[0];
     dr.forEach((x,di)=>{
       const ex=perDay&&!reg.includes(x);
-      rows+=`<tr>${di===0?`<th class="wkc ${w.vac?'vac':''}" rowspan="${dr.length}" ${!H&&S.sc.clip&&S.sc.clip.tid===t.id&&S.sc.clip.kind==='week'?`data-a="scPasteWeek" data-w="${w.n}" style="cursor:pointer"`:''}>${w.vac?'假':w.n}${H?`<button class="ad" data-a="hCopyWeek" data-w="${w.n}" title="複製這一週（全部班級）">⧉整週</button>`:(perDay&&d.canEditCells!==false?`<button class="ad" data-a="scAddDay" data-w="${w.n}" title="這一週額外加一天">＋日</button>`:'')}${perDay?'<small>'+md(w.mon)+'起</small>':`<small>${w.label.replace('~','<br>~')}</small>`}</th>`:''}${perDay?`<th class="dtc">${md(addDays(w.mon,x-1))}${ex?'<small>加練</small>':''}</th>`:''}${t.classes.map(c=>td(w,c,x)).join('')}${single&&di===0?remTd(w,dr.length):''}</tr>`;
+      rows+=`<tr>${di===0?`<th class="wkc ${w.vac?'vac':''}" rowspan="${dr.length}" ${!H&&S.sc.clip&&S.sc.clip.tid===t.id&&S.sc.clip.kind==='week'?`data-a="scPasteWeek" data-w="${w.n}" style="cursor:pointer"`:''}>${w.vac?'假':w.n}${H?`<button class="ad" data-a="hCopyWeek" data-w="${w.n}" title="複製這一週（全部班級）">⧉整週</button>`:(perDay&&d.canEditCells!==false?`<button class="ad" data-a="scAddDay" data-w="${w.n}" title="這一週額外加一天">＋日</button>`:'')}${perDay?'':`<small>${w.label.replace('~','<br>~')}</small>`}</th>`:''}${perDay?`<th class="dtc">${md(addDays(w.mon,x-1))}${ex?'<small>加練</small>':''}</th>`:''}${t.classes.map(c=>td(w,c,x)).join('')}${single&&di===0?remTd(w,dr.length):''}</tr>`;
     });
   });
   const many=!H&&t.classes.length*gN>4,ncol=t.classes.length*gN;
