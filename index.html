@@ -1375,21 +1375,21 @@ document.addEventListener('click',async ev=>{
   if(a==='scDayNo'){S.sc.dayPick=null;return render();}
   if(a==='scDayGo'){
     const t=schedTable(S.sc.tab),w=S.sc.dayPick.w,c=t.classes[0],day=+b.dataset.n;S.sc.dayPick=null;
-    S.sc.cellEd={kind:'lesson',note:'',mode:'joint',label:'',groups:mkGroups(t,'joint',S.user.email),tid:t.id,w,cl:c.cls,day,has:false,step:'kind'};return render();}
+    S.sc.cellEd={kind:'lesson',note:'',mode:'joint',label:'',groups:mkGroups(t,'joint',S.user.email,c.cls),tid:t.id,w,cl:c.cls,day,has:false,step:'kind'};return render();}
   if(a==='scRem'){if(locked())return;const t=schedTable(S.sc.tab),w=+b.dataset.w,cl=b.dataset.cl,c=schedCell(t.id,w,cl,8);S.sc.box=null;S.sc.remEd={tid:t.id,w,cl,text:c&&c.kind==='note'?c.note:''};render();setTimeout(()=>{const x=$('#remTxt');if(x)x.focus();},30);return;}
   if(a==='remNo'){S.sc.remEd=null;return render();}
   if(a==='remOk'||a==='remClear'){const e=S.sc.remEd;if(!e)return;const v=a==='remClear'?'':(e.text||'').trim().slice(0,80);stageCell(e.tid,e.w,e.cl,8,v?{kind:'note',note:v}:null);S.sc.remEd=null;return render();}
   if(a==='scEdit'){
     const t=schedTable(S.sc.tab),w=+b.dataset.w,cl=b.dataset.cl,day=+b.dataset.d||0,cell=schedCell(t.id,w,cl,day),me=S.user.email;
     let ed;
-    if(cell&&cell.kind==='note')ed={kind:'note',note:cell.note,mode:'joint',label:'',groups:mkGroups(t,'joint',me)};
+    if(cell&&cell.kind==='note')ed={kind:'note',note:cell.note,mode:'joint',label:'',groups:mkGroups(t,'joint',me,cl)};
     else if(cell)ed={kind:'lesson',note:'',mode:cell.mode,label:cell.label||'',groups:cell.groups.map(g=>({label:g.label,teacher:g.teacher,pids:g.pids.slice(),q:''}))};
     else{
       const pv=prevLesson(t,cl,w,day);
       if(pv&&pv.mode==='split'&&pv.groups.length>=2&&(t.groups||[]).length>=2){                 // 上一次實習是分組上課：這次預設也分組，老師單雙互換（產品不帶）
         const n=pv.groups.length;
-        ed={kind:'lesson',note:'',mode:'split',label:'',groups:(t.groups||[]).map((l,i)=>({label:l,teacher:(pv.groups[(i+1)%n]||{}).teacher||'',pids:[],q:''}))};
-      }else ed={kind:'lesson',note:'',mode:'joint',label:'',groups:mkGroups(t,'joint',me)};
+        ed={kind:'lesson',note:'',mode:'split',label:'',groups:(t.groups||[]).map((l,i)=>({label:l,teacher:(pv.groups[(i+1)%n]||{}).teacher||clOne(t,cl)||'',pids:[],q:''}))};
+      }else ed={kind:'lesson',note:'',mode:'joint',label:'',groups:mkGroups(t,'joint',me,cl)};
     }
     S.sc.cellEd=Object.assign(ed,{tid:t.id,w,cl,day,has:!!cell,step:'kind'});return render();}
   if(a==='scSwap'||a==='scSwapFill'){                   // 接上一次有實習的那週：單雙互換，老師跟著產品走
@@ -1405,7 +1405,7 @@ document.addEventListener('click',async ev=>{
   if(a==='scMode'){
     const e=S.sc.cellEd,t=schedTable(e.tid),m=b.dataset.m;
     if(m!==e.mode){
-      if(m==='split'){const g0=e.groups[0]||{teacher:'',pids:[]};e.groups=mkGroups(t,'split','');e.groups[0].teacher=g0.teacher;e.groups[0].pids=g0.pids.slice();}
+      if(m==='split'){const g0=e.groups[0]||{teacher:'',pids:[]};e.groups=mkGroups(t,'split','',e.cl);e.groups[0].teacher=g0.teacher||e.groups[0].teacher;e.groups[0].pids=g0.pids.slice();}
       else{const all=[];e.groups.forEach(g=>g.pids.forEach(p=>{if(!all.includes(p))all.push(p);}));e.groups=[{label:'',teacher:(e.groups.find(g=>g.teacher)||{}).teacher||'',pids:all,q:''}];}
       e.mode=m;}
     return render();}
@@ -2103,6 +2103,7 @@ function stageCell(tid,w,cl,day,cell){
 async function commitSched(after){
   S.sc.redo=[];
   const m=pendMap(),by={};
+  fillTeachers(m);
   Object.values(m).forEach(p=>{(by[p.tid]=by[p.tid]||[]).push({week:p.week,cls:p.cls,day:p.day,cell:p.cell,base:p.base});});
   let saved=0;
   for(const tid of Object.keys(by)){
@@ -2305,7 +2306,7 @@ function schedHTML(){
     const all=(t.teachers||[]).map(uName);
     if(!all.length&&!d.canConfig)return '';
     if(!all.length)return '<span style="color:var(--err)">還沒指定授課老師（老師看不到這張）</span>';
-    return t.classes.map(c=>{const w=who(c.cls).map(uName);const nm=(w.length?w:[]).map(esc).join('、')||'<span style="color:#8a9a92">還沒排</span>';
+    return t.classes.map(c=>{const cfg=clTeachers(t,c.cls).slice();who(c.cls).forEach(x=>{if(!cfg.includes(x))cfg.push(x);});const nm=cfg.map(uName).map(esc).join('、')||'<span style="color:#8a9a92">還沒指定</span>';
       return `<span style="display:inline-flex;align-items:center;gap:8px;background:#F1F7F3;border:1px solid #CFE3D8;border-radius:10px;padding:6px 12px"><span style="background:#1F6B54;color:#fff;border-radius:6px;padding:2px 9px;font-size:14px;letter-spacing:1px">${esc(c.cls)}</span><span style="font-size:13px;color:#5b6b63">授課老師</span><b style="font-size:16px;color:#173d31">${nm}</b></span>`;}).join('');
   })()}</span><span><button class="btn sm ghost" data-a="hOpen">叫出以前的進度表</button> ${isAth(t)||t.ext?`<button class="btn sm${isAth(t)&&!t.ext?'':' ghost'}" data-a="scExtra">${isAth(t)?'📅 選訓練日期範圍':'修改寒暑假的週'}</button> `:''}<button class="btn sm ghost" data-a="scRefresh">重新整理</button> <button class="btn sm" data-a="pOpen">匯出列印進度表</button></span></div>
   <p class="sub help" style="margin:0 0 6px"><span><span class="mut">（${devEff()==='phone'?'長按格子再拖曳':'按住左鍵在格子上拖曳'}框起一塊，可複製、移動或互換；點空白處取消。${devEff()==='pc'?' 快捷鍵：Ctrl+Z 復原、Ctrl+Y 取消復原、Ctrl+S 儲存；框起來後 Delete 刪除、Ctrl+C 複製、Ctrl+V 貼上、Esc 取消。':''}）</span> <span class="tg" style="background:#FFF6D0">黃色或橘框</span>是你開單的，同一班有兩位以上老師時每位老師一種底色，灰色是放假、考前複習等不排實習的。</span></p>`;
@@ -2318,9 +2319,18 @@ function schedHTML(){
   const bb=bxn&&!locked()?`<div class="spill warn" style="flex-wrap:wrap;position:fixed;bottom:${cb?72:14}px;left:50%;transform:translateX(-50%);width:min(92vw,720px);z-index:59;box-shadow:0 4px 18px rgba(0,0,0,.28)"><span style="flex:1;min-width:10em">${bcl?`已複製框起來的 <b>${bxn}</b> 格（${S.sc.box.rows.length} 列 × ${S.sc.box.cols.length} 欄）。<b>點要貼過去的格子</b>（那一格會是左上角）。`:`已框起 <b>${bxn}</b> 格（${S.sc.box.rows.length} 列 × ${S.sc.box.cols.length} 欄）。<b>點一下框框＝問要不要刪除</b>；<b>按框內右上角「⧉」＝複製</b>；<b>按住框框拖到別處＝移動或互換</b>。`}</span><button class="btn ghost sm" data-a="bxEnd">${bcl?'結束複製':'取消框選'}</button></div>`:'';
   return h+filt+cb+bb+(isAth(t)?athGridHTML(t):gridHTML(t))+`<p class="mut" style="font-size:12.5px;margin:8px 0 0">排好之後可以先按「匯出列印進度表」拿去跟老師們討論，不用送給技士。</p>`;
 }
-function mkGroups(t,mode,me0){
-  const me=(!(t.teachers&&t.teachers.length)||t.teachers.includes(me0))?me0:'';
-  return mode==='split'?(t.groups||[]).map((l,i)=>({label:l,teacher:i===0?(me||''):'',pids:[],q:''})):[{label:'',teacher:me||'',pids:[],q:''}];
+/* 管理裡設定的授課老師（依班級）；這個班只有一位的話，開單老師就預設帶那位 */
+const clTeachers=(t,cl)=>{const c=(t.classes||[]).find(x=>x.cls===cl);return c&&c.teachers&&c.teachers.length?c.teachers:(t.teachers||[]);};
+const clOne=(t,cl)=>{const l=clTeachers(t,cl);return l.length===1?l[0]:'';};
+function mkGroups(t,mode,me0,cl){
+  const one=clOne(t,cl),me=one||((!(t.teachers&&t.teachers.length)||t.teachers.includes(me0))?me0:'');
+  return mode==='split'?(t.groups||[]).map((l,i)=>({label:l,teacher:i===0?(me||''):one,pids:[],q:''})):[{label:'',teacher:me||'',pids:[],q:''}];
+}
+/* 儲存前：已經排好但沒選開單老師的格子，這個班只有一位授課老師的話自動補上 */
+function fillTeachers(m){
+  Object.keys(m).forEach(k=>{const p=m[k];if(!p||!p.cell||p.cell.kind!=='lesson')return;
+    const t=schedTable(p.tid);if(!t)return;const one=clOne(t,p.cls);if(!one)return;
+    (p.cell.groups||[]).forEach(g=>{if(!g.teacher)g.teacher=one;});});
 }
 /* 找產品的兩個方法：打字搜尋（找得到全部），或按一、二、三年級、分類、共用的分頁一張一張挑 */
 function pickTabs(){return [...GRADES.map(g=>[g,gname(g)]),...(S.cat.categories||[]).map(n=>['c:'+n,n]),['共','共用'],['自','我自創的']];}
@@ -2679,7 +2689,7 @@ const athRowsFor=(t,wn)=>{const st=athStore(t.id);return (st&&st.w&&st.w[wn])||(
 const athDays=(t,wn)=>{const c=t.classes[0],reg=clDays(c),out=reg.slice();for(let x=1;x<=7;x++)if(!reg.includes(x)&&schedCell(t.id,wn,c.cls,x))out.push(x);return out.sort((a,b)=>a-b);};
 const athDayKey=(t,x)=>{const rd=clDays(t.classes[0]);return rd.length===1&&x===rd[0]?0:x;};
 const athDayLbl=(mon,x)=>{const d=addDays(mon,x-1);return `${md0(d)}(${WD[pd(d).getUTCDay()]})`;};
-const athDefTeacher=t=>{const me=S.user.email;return (!(t.teachers&&t.teachers.length)||t.teachers.includes(me))?me:t.teachers[0];};
+const athDefTeacher=t=>{const me=S.user.email;const o=t.classes&&t.classes[0]?clOne(t,t.classes[0].cls):'';if(o)return o;return (!(t.teachers&&t.teachers.length)||t.teachers.includes(me))?me:t.teachers[0];};
 /* 這一格某一個時間列裡的內容；舊的（沒分時段的）格子，內容放在第二列（上午實習）或第一列 */
 function athSlotOf(cell,rid,rows){
   if(!cell)return null;
