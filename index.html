@@ -425,7 +425,7 @@ function sentPill(){
     const what=[nd?`${nd} 堂還沒匯出`:'',np?`${np} 堂改了還沒匯出`:''].filter(Boolean).join('、')||'有修改還沒匯出';
     return `<div class="spill warn">✎ 草稿：${what}。<b>匯出之後，技士才看得到</b>，沒匯出的技士看不到、也不算。<small style="display:block">${S.draftErr?`⚠ 草稿沒存到：${esc(S.draftErr)}`:(dirty()?'正在自動存草稿…':'已自動存成草稿，離開網頁也不會不見。')}</small></div>`;
   }
-  return `<div class="spill ok">✓ 已匯出給技士${S.sentAt?`（${esc(fmtT(S.sentAt))}）`:''}，共 ${l.length} 堂課</div>`;
+  return `<div class="spill ok">✓ 已匯出給技士${fmtT(S.sentAt)?`（${esc(fmtT(S.sentAt))}）`:''}，共 ${l.length} 堂課</div>`;
 }
 /* 做到一半的自動存成草稿（只有自己看得到，技士看不到）。沒填完的（缺日期、課程名稱）先不存。 */
 async function saveDraft(){
@@ -1554,6 +1554,7 @@ document.addEventListener('click',async ev=>{
   if(a==='trialOnAsk'){S.trialAsk='on';return render();}
   if(a==='trialResetAsk'){S.trialAsk='reset';return render();}
   if(a==='trialCancel'){S.trialAsk='';return render();}
+  if(a==='trialOff'&&S.trial&&!confirm('確定要「大家都」回到正式頁面嗎？\n所有老師都會離開試用頁面。\n（只想自己回去，請按「只有我回到正式頁面」）'))return;
   if(['trialOnCopy','trialOnBlank','trialOff','trialResetCopy','trialResetBlank'].includes(a)){
     S.busy=a==='trialOff'?'切換回正式資料…':'準備試用資料（約十幾秒）…';const tmode=/Blank$/.test(a)?'blank':'copy';S.busyA='trial';S.trialAsk='';render();
     try{await run('apiTrialSet',a!=='trialOff',a==='trialOff'?'':tmode);try{localStorage.removeItem('prep_cache');}catch(e){}location.reload();return;}catch(e){S.err=e.message;}
