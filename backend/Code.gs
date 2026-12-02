@@ -538,6 +538,12 @@ function apiBootstrap(asEmail) {
            adminUrl: '', open: submissionOpen_(), openMe: !teacherLocked_(me), openList: openTeachers_(), openNote: setting_('開放老師送單更新', ''), extraOpen: extraOpen_(), extraNote: setting_('開放額外材料單更新', ''), trial: (ss_(), TRIAL_), trialOn: trialOn_() };
 }
 
+/* 我自己「匯出過」的材料單（技士看到的那一版，不含還沒匯出的草稿改動）：給「放棄修改」退回上次匯出的版本用 */
+function apiExportedPlans() {
+  var me = whoami_(), term = setting_('目前學年學期', '');
+  return readPlans_().filter(function (e) { return e.teacher === me.email && e.term === term && !e.draft; }).map(function (e) { return Object.assign({}, e, { pending: null }); });
+}
+
 /* mode：'draft' = 只存草稿（技士看不到）；'sched' = 匯出教學進度表的課；'extra' = 匯出額外材料單；不給 = 全部匯出。
  * 只有「匯出」才算送給技士；沒匯出的，不管做到哪裡，技士都看不到、也不會算進總量。 */
 function apiSavePlan(entries, mode) {
