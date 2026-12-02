@@ -203,7 +203,7 @@ async function drawGbtn(el,cb){
   google.accounts.id.initialize({client_id:CFG.clientId,callback:r=>{saveTok(r.credential);cb();},auto_select:false,use_fedcm_for_prompt:true});
   google.accounts.id.renderButton(el,{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'zh-TW',width:260});
 }
-function loginHTML(msg){return `<h2>員林農工材料單系統</h2><p>${msg||'請用 Google 帳號登入（學校信箱，或管理者加進名單的信箱）。'}</p><div id="gbtn" style="display:flex;justify-content:center;margin:14px 0"></div><p class="mut" style="margin:10px 0 0;font-size:12px">按登入後會跳出視窗，可以從你已登入的帳號裡選一個，不會被其他帳號干擾。</p>`;}
+function loginHTML(msg){return `<h2>員林農工材料單系統</h2><p>${msg||'請用 Google 帳號登入（學校信箱，或管理者加進名單的信箱）。'}</p><div style="background:#FFF4E5;border:1px solid #F59F00;border-radius:8px;padding:8px 10px;margin:10px 0;font-weight:700;color:#B45309">⚠ 請用「員農教師 Google 帳號」（@ylvs.tw）登入</div><div id="gbtn" style="display:flex;justify-content:center;margin:14px 0"></div><p class="mut" style="margin:10px 0 0;font-size:12px">按登入後會跳出視窗，可以從你已登入的帳號裡選一個，不會被其他帳號干擾。</p>`;}
 function loginScreen(msg){$('#app').innerHTML=`<div class="deny">${loginHTML(msg)}</div>`;drawGbtn($('#gbtn'),()=>boot());}
 function loginOverlay(msg){
   let o=document.getElementById('loginov');if(!o){o=document.createElement('div');o.id='loginov';o.style.cssText='position:fixed;inset:0;background:rgba(20,30,25,.55);z-index:99;display:flex;align-items:center;justify-content:center;padding:16px';document.body.appendChild(o);}
@@ -211,12 +211,13 @@ function loginOverlay(msg){
   drawGbtn($('#gbtn',o),()=>{o.remove();S.info='已重新登入，請再按一次剛才的動作。';render();});
 }
 function signOut(){saveTok('');try{localStorage.removeItem('prep_cache');}catch(e){}try{if(window.google&&google.accounts&&google.accounts.id)google.accounts.id.disableAutoSelect();}catch(e){}S.user=null;loginScreen();}
+const REALP=()=>{try{return !!TOKEN&&localStorage.getItem('prep_real')===jwtEmail(TOKEN);}catch(e){return false;}};
 const run=async(fn,...a)=>{
   const as=(S.user&&S.user.role==='技士'&&S.asT)?S.asT:'';
   if(!TOKEN){const e=new Error('請先登入。');e.auth=true;throw e;}
   let j;
   const t0=Date.now();
-  try{const r=await fetch(CFG.backend,{method:'POST',body:JSON.stringify({fn,args:a,token:TOKEN,as})});j=await r.json();window.__last={fn,total:Date.now()-t0,server:j.ms};try{console.log('[prep]',fn,'總共',window.__last.total,'ms，伺服器',j.ms,'ms');}catch(e){}}
+  try{const r=await fetch(CFG.backend,{method:'POST',body:JSON.stringify({fn,args:a,token:TOKEN,as,real:REALP()?1:0})});j=await r.json();window.__last={fn,total:Date.now()-t0,server:j.ms};try{console.log('[prep]',fn,'總共',window.__last.total,'ms，伺服器',j.ms,'ms');}catch(e){}}
   catch(e){throw new Error('連不上伺服器，請檢查網路後再試一次。');}
   if(!j.ok){
     if(j.code==='AUTH'){saveTok('');const e=new Error(j.error||'請重新登入。');e.auth=true;if(S.user)loginOverlay(e.message);else loginScreen(e.message);throw e;}
@@ -332,7 +333,8 @@ function render(){
   if(!S.user){return;}
   if(S.selActive){S.pendRender=1;return;}                    // 下拉選單正在展開：現在重畫會讓它縮回去，等選完或離開再畫
   let h=`<div class="top"><div class="brand"><span class="logo">料</span>員林農工材料單系統<span class="term">${esc(S.term)}</span></div><div class="who"><b>${esc(S.user.name)}</b><span class="role">${esc(S.user.role)}</span>${realStaff()?`<button class="linkb" style="font-size:12px;font-weight:600" data-a="asT">${S.asT?'回到管理模式':'切換成老師模式'}</button>`:''}<button class="linkb" style="font-size:12px;font-weight:400" data-a="helpToggle">${HELP()?'隱藏說明':'顯示說明'}</button><select data-dev="1" aria-label="介面" style="font-size:12px;padding:1px 2px;border:1px solid #ccc;border-radius:6px;background:#fff"><option value="auto" ${DEVP()==='auto'?'selected':''}>介面：自動（${devEff()==='phone'?'手機':'電腦'}）</option><option value="phone" ${DEVP()==='phone'?'selected':''}>手機／平板</option><option value="pc" ${DEVP()==='pc'?'selected':''}>電腦</option></select><button class="linkb" style="font-size:12px;font-weight:400" data-a="signout">切換帳號</button></div></div>`;
-  if(S.trial)h+=`<div style="background:#E8590C;color:#fff;padding:8px 12px;border-radius:8px;margin:8px 0;font-weight:700;text-align:center">⚠ 目前是「試用頁面」：這裡的資料是測試用的，怎麼改、刪都不會影響正式資料。${canTech()?'<button class="btn sm" style="margin-left:8px;background:#fff;color:#E8590C" data-a="trialOff">回到正式資料</button>':''}</div>`;
+  if(S.trial)h+=`<div style="background:#E8590C;color:#fff;padding:8px 12px;border-radius:8px;margin:8px 0;font-weight:700;text-align:center">⚠ 目前是「試用頁面」：這裡的資料是測試用的，怎麼改、刪都不會影響正式資料。${realStaff()?'<button class="btn sm" style="margin-left:8px;background:#fff;color:#E8590C" data-a="trialMine">只有我回到正式頁面</button>':''}</div>`;
+  else if(S.trialOn&&REALP())h+=`<div style="background:#1971C2;color:#fff;padding:8px 12px;border-radius:8px;margin:8px 0;font-weight:700;text-align:center">目前只有你在看「正式頁面」，其他人還在試用頁面。<button class="btn sm" style="margin-left:8px;background:#fff;color:#1971C2" data-a="trialBack">回到試用頁面</button></div>`;
   const views=S.asT?[['sched','教學進度表'],S.extraOpen&&['extra','額外材料單']].filter(Boolean):[['sched','教學進度表'],canPlan()&&['extra','額外材料單'],canTech()&&['status','教學進度表管理'],canTech()&&['tech','每週材料總量'],canTech()&&['arch','查詢舊資料'],isAdmin()&&['admin','後台']].filter(Boolean);
   if(views.length>1)h+=`<div class="tabs">${views.map(([v,n])=>`<button data-a="view" data-v="${v}" class="${S.view===v?'on':''}">${n}</button>`).join('')}</div>`;
   if(S.asT)h+=`<div class="ok-msg" style="background:#FFF4CF;color:#5A4500;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><span>老師模式（預覽）：${actAs()?`你正在代 <b>${esc(uName(S.asT))}</b> 操作（技士）：可以編輯、確認、匯出，都算在這位老師名下。`:`你正在看 <b>${esc(uName(S.asT))}</b> 的教學進度表。只能看，不能修改。`}</span><button class="btn sm ghost" data-a="asTpick">換一位老師</button></div>`;
@@ -1514,6 +1516,7 @@ document.addEventListener('click',async ev=>{
     try{await run('apiDeletePlanEntry',b.dataset.id);S.info=l?`已刪除 ${l.teacher} 的「${l.title}」（${md0(l.date)}）。系統有留刪除紀錄。`:'已刪除。';}
     catch(e){S.err=e.message;}
     return loadRange();}
+  if(a==='trialMine'||a==='trialBack'){try{if(a==='trialMine')localStorage.setItem('prep_real',jwtEmail(TOKEN));else localStorage.removeItem('prep_real');localStorage.removeItem('prep_cache');sessionStorage.removeItem('prep_loc');}catch(e){}location.reload();return;}
   if(a==='trialSeed'){S.busy='讀取老師名單…';S.busyA='trial';render();
     try{const l=await run('apiTrialUsers');S.ts={list:l,sel:new Set(l.map(x=>x.email))};}catch(e){S.err=e.message;}
     S.busy='';S.busyA='';return render();}
@@ -2581,7 +2584,7 @@ function denyScreen(msg){
 const jwtEmail=t=>{try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email||'';}catch(e){return '';}};
 const fixTab=()=>{const d=S.sc.data;if(d&&d.tables&&(!S.sc.tab||!d.tables.some(t=>t.id===S.sc.tab)))S.sc.tab=(d.tables[0]||{}).id||'';};
 function applyBoot(d,first){
-  S.trial=!!d.trial;S.user=d.user;S.term=d.term;S.cat=d.catalog;S.classes=d.catalog.classes||S.classes;S.courses=d.catalog.courses||{'日間部':[],'夜間部':[]};S.cat.pmap={};S.cat.products.forEach(p=>S.cat.pmap[p.pid]=p);
+  S.trial=!!d.trial;S.trialOn=!!d.trialOn;if(!d.trialOn){try{localStorage.removeItem('prep_real');}catch(e){}}S.user=d.user;S.term=d.term;S.cat=d.catalog;S.classes=d.catalog.classes||S.classes;S.courses=d.catalog.courses||{'日間部':[],'夜間部':[]};S.cat.pmap={};S.cat.products.forEach(p=>S.cat.pmap[p.pid]=p);
   refreshStd();S.adminUrl=d.adminUrl||'';S.accepting=(d.openMe===undefined?d.open:d.openMe)!==false;S.openG=d.open!==false;S.openList=d.openList||[];S.openNote=d.openNote||'';
   S.extraOpen=d.extraOpen===true;S.extraNote=d.extraNote||'';
   if(!first&&dirty())return;                       // 已經動手改了就不要蓋掉

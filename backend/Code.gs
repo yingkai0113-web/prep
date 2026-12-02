@@ -53,6 +53,11 @@ function doPost(e) {
     if (typeof fn !== 'function') throw new Error('不明的呼叫：' + name);
     REQ_EMAIL_ = verifyToken_(req.token);
     REQ_AS_ = String(req.as || '').toLowerCase().trim();
+    if (req.real) {                                                                    // 管理者／科主任／技士只讓「自己」回到正式頁面：先確認身分，不是才改回試用
+      TRIAL_BYPASS_ = true; SS_ = null; TRIAL_ = false;
+      var okReal = false; try { okReal = isStaff_(whoami_()); } catch (e3) { okReal = false; }
+      if (!okReal) { TRIAL_BYPASS_ = false; SS_ = null; TRIAL_ = false; RT_ = {}; }
+    }
     try { var sp = SpreadsheetApp.getActiveSpreadsheet(); if (sp.getSpreadsheetTimeZone() !== TZ) sp.setSpreadsheetTimeZone(TZ); } catch (tzErr) {}   // 複製到別的帳號時，試算表時區會變成預設的美國時區，日期會差一天
     var out = fn.apply(null, Array.isArray(req.args) ? req.args : []);
     return json_({ ok: true, data: out === undefined ? null : out, ms: Date.now() - t0_ });
@@ -61,7 +66,7 @@ function doPost(e) {
     var auth = msg.indexOf('AUTH:') === 0;
     return json_({ ok: false, code: auth ? 'AUTH' : '', error: auth ? msg.slice(5) : msg });
   } finally {
-    REQ_EMAIL_ = null; REQ_AS_ = '';
+    REQ_EMAIL_ = null; REQ_AS_ = ''; TRIAL_BYPASS_ = false;
   }
 }
 function curEmail_() {
@@ -72,6 +77,7 @@ function curEmail_() {
 var SS_ = null, TRIAL_ = false;
 /* 試用頁面：管理者開了之後，所有人都改用另一份「試用」試算表（複製自正式資料），正式資料完全不動 */
 var TRIAL_BYPASS_ = false;
+function trialOn_() { try { var pr = PropertiesService.getScriptProperties(); return !!pr.getProperty('TRIAL_ID') && pr.getProperty('TRIAL_ON') === '1'; } catch (e) { return false; } }
 function ss_() {
   if (SS_) return SS_;
   var pr = null, id = '', on = false;
@@ -529,7 +535,7 @@ function apiBootstrap(asEmail) {
   var admin = isStaff_(me), hist = {};
   all.forEach(function (e) { if (e.teacher === me.email && e.term !== term && !e.draft && L_customized(e)) hist[e.pid] = (hist[e.pid] || 0) + 1; });
   return { user: me, term: term, catalog: L_catalogForClient(cat, me.email, mine.map(function (e) { return e.pid; }), admin), entries: workingCopies_(mine), hist: hist,
-           adminUrl: '', open: submissionOpen_(), openMe: !teacherLocked_(me), openList: openTeachers_(), openNote: setting_('開放老師送單更新', ''), extraOpen: extraOpen_(), extraNote: setting_('開放額外材料單更新', ''), trial: (ss_(), TRIAL_) };
+           adminUrl: '', open: submissionOpen_(), openMe: !teacherLocked_(me), openList: openTeachers_(), openNote: setting_('開放老師送單更新', ''), extraOpen: extraOpen_(), extraNote: setting_('開放額外材料單更新', ''), trial: (ss_(), TRIAL_), trialOn: trialOn_() };
 }
 
 /* mode：'draft' = 只存草稿（技士看不到）；'sched' = 匯出教學進度表的課；'extra' = 匯出額外材料單；不給 = 全部匯出。
