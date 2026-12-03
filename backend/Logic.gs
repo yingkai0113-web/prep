@@ -1032,6 +1032,7 @@ function L_cleanCell(raw, table, products, emails, me, okPids) {
     });
     if (pids.length > 8) throw new Error('一格最多 8 個產品。');
     var teacher = String(g.teacher || '').toLowerCase().trim();
+    if (pids.length && !teacher && table.teachers && table.teachers.length === 1) teacher = String(table.teachers[0]).toLowerCase().trim();      // 這門課只有一位授課老師：沒選開單老師就自動帶那位
     if (pids.length && !teacher) throw new Error((label ? '「' + label + '」' : '') + '要選開單的老師。');
     if (teacher && emails.indexOf(teacher) < 0) throw new Error('找不到這位老師：' + teacher);
     if (teacher && table.teachers && table.teachers.length && table.teachers.indexOf(teacher) < 0) throw new Error('這位老師不是這門課這學期的授課老師：' + teacher + '。請技士、科主任或管理者先設定授課老師。');

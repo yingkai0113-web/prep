@@ -1540,7 +1540,7 @@ document.addEventListener('click',async ev=>{
     try{await run('apiDeletePlanEntry',b.dataset.id);S.info=l?`已刪除 ${l.teacher} 的「${l.title}」（${md0(l.date)}）。系統有留刪除紀錄。`:'已刪除。';}
     catch(e){S.err=e.message;}
     return loadRange();}
-  if(a==='trialMine'||a==='trialBack'){try{if(a==='trialMine')localStorage.setItem('prep_real',jwtEmail(TOKEN));else localStorage.removeItem('prep_real');localStorage.removeItem('prep_cache');sessionStorage.removeItem('prep_loc');}catch(e){}location.reload();return;}
+  if(a==='trialMine'||a==='trialBack'){try{await run('apiTrialLog',a==='trialBack'?'back':'mine');}catch(e){}try{if(a==='trialMine')localStorage.setItem('prep_real',jwtEmail(TOKEN));else localStorage.removeItem('prep_real');localStorage.removeItem('prep_cache');sessionStorage.removeItem('prep_loc');}catch(e){}location.reload();return;}
   if(a==='trialSeed'){S.busy='讀取老師名單…';S.busyA='trial';render();
     try{const l=await run('apiTrialUsers');S.ts={list:l,sel:new Set(l.map(x=>x.email))};}catch(e){S.err=e.message;}
     S.busy='';S.busyA='';return render();}
@@ -2296,7 +2296,8 @@ function schedHTML(){
   let t=schedTable(S.sc.tab)||d.tables[0];S.sc.tab=t.id;
   const dept=t.dept,list=d.tables.filter(x=>x.dept===dept);
   h+=`<div class="seg" role="group" aria-label="部別" style="margin-bottom:8px">${DEPTS.map(x=>`<button data-a="scDept" data-d="${x}" class="${dept===x?'on':''}">${x}</button>`).join('')}</div>
-  <select class="in" style="width:100%;margin-bottom:8px;font-weight:700" data-k="scTabSel" aria-label="哪一門課的進度表">${list.map(x=>`<option value="${esc(x.id)}" ${x.id===t.id?'selected':''}>${x.canEdit&&d.tables.some(y=>!y.canEdit)?'★ 我的｜':''}${esc(x.title||x.course)}（${x.classes.map(c=>esc(c.cls)).join('、')}）</option>`).join('')}</select>
+  <select class="in" style="width:100%;margin-bottom:8px;font-weight:700" data-k="scTabSel" aria-label="哪一門課的進度表">${list.map(x=>`<option value="${esc(x.id)}" ${x.id===t.id?'selected':''}>${x.canEdit&&d.tables.some(y=>!y.canEdit)?'★ 我的｜':''}${d.canConfig&&!(x.teachers||[]).length?'⚠ 未指定授課老師｜':''}${esc(x.title||x.course)}（${x.classes.map(c=>esc(c.cls)).join('、')}）</option>`).join('')}</select>
+  ${d.canConfig&&list.some(x=>!(x.teachers||[]).length)?`<div class="err" style="margin:0 0 8px">⚠ 有 ${list.filter(x=>!(x.teachers||[]).length).length} 張進度表還沒指定授課老師（下拉選單裡有 ⚠ 標示），老師看不到這些表。到「教學進度表管理」設定。</div>`:''}
   ${t.canEdit&&d.tables.some(y=>!y.canEdit)?'<div style="margin:0 0 8px"><span class="tg">★ 這是我的進度表</span></div>':''}
   ${!t.canEdit&&!S.asT?'<div class="err" style="margin:0 0 8px">這張進度表你不是授課老師，只能看，不能編輯。（要編輯：到「每學期要有哪些進度表」把自己加成這門課的授課老師）</div>':''}
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 10px"><span style="display:flex;gap:8px;flex-wrap:wrap;align-items:stretch">${(()=>{

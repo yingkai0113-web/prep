@@ -2037,6 +2037,23 @@ function apiScheduleBulk(rec) {
 
 /* 試用頁面開關（技士、科主任、管理者）。on = true 開（所有人都改用試用資料）、false 關（回到正式資料）；
  * reset = true 重新從正式資料複製一份新的試用資料。正式資料永遠不會被動到。 */
+/* 試用頁面切換紀錄：誰、什麼時候、按了哪個（寫在正式試算表的「試用切換紀錄」分頁） */
+function logTrial_(action) {
+  try {
+    var who = curEmail_(), nm = '';
+    try { nm = str_(whoami_()['姓名']); } catch (e0) {}
+    var head = ['時間', '帳號', '姓名', '動作'];
+    var sh = ensureSheet_('試用切換紀錄', head), n = Math.max(sh.getLastRow(), 1) + 1;
+    sh.getRange(n, 1, 1, 4).setValues([[Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'), who, nm, action]]);
+  } catch (e) {}
+}
+/* 前端回報：只讓自己回正式頁面／回到試用頁面（這兩個只改瀏覽器，沒有別的地方會記到） */
+function apiTrialLog(kind) {
+  TRIAL_BYPASS_ = true; SS_ = null; TRIAL_ = false;
+  requireStaff_();
+  logTrial_(kind === 'back' ? '自己回到試用頁面' : '只有自己回到正式頁面（其他人仍在試用）');
+  return { ok: true };
+}
 function apiTrialSet(on, mode) {
   TRIAL_BYPASS_ = true; SS_ = null; TRIAL_ = false;                                     // 開關本身一定走正式資料，這樣試用資料壞掉也關得掉
   requireStaff_();
@@ -2067,6 +2084,7 @@ function apiTrialSet(on, mode) {
       id = cp.getId(); pr.setProperty('TRIAL_ID', id);
     }
     pr.setProperty('TRIAL_ON', on ? '1' : '0');
+    logTrial_(!on ? '大家都回到正式頁面' : (mode === 'blank' ? '開啟試用頁面（空白）' : (mode === 'copy' ? '開啟試用頁面（複製正式資料）' : '開啟試用頁面')));
     try { CacheService.getScriptCache().put('rtver', String(Date.now()), 21600); } catch (e3) {}
   } finally { lock.releaseLock(); }
   return { ok: true, trial: !!on };
