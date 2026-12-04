@@ -905,7 +905,7 @@ function apiRequiredSave(rec) {
   var cl = [];
   (Array.isArray(rec.classes) ? rec.classes : []).forEach(function (x) {
     var name = L_safeText(typeof x === 'string' ? x : x && x.cls, 10); if (!name || cl.some(function (c) { return c.cls === name; })) return;
-    if ((classes[dept] || []).indexOf(name) < 0 && !oldClsOk[name]) throw new Error('「' + name + '」不在' + dept + '的班級清單裡。');
+    if ((classes[dept] || []).indexOf(name) < 0 && !oldClsOk[name] && name !== '技藝競賽選手') throw new Error('「' + name + '」不在' + dept + '的班級清單裡。');
     cl.push({ cls: name, days: L_classDays(typeof x === 'string' ? {} : x), teachers: (typeof x === 'object' && x && Array.isArray(x.teachers)) ? x.teachers : null });
   });
   if (!cl.length) throw new Error('請選這門課有哪些班。');
