@@ -1689,7 +1689,7 @@ document.addEventListener('drop',ev=>{
 const BXSEL='.sgrid td.sc[data-w], .athtb td.athc[data-w]',BXALL='.sgrid td.sc, .athtb td.athc';
 /* 一般進度表和技藝競賽選手進度表共用同一套框選：格子的內容、讀寫方式不同，這裡統一包起來 */
 const bxGet=(t,w,cl,d)=>{
-  if(!isAth(t))return bxGet(t,w,cl,d);
+  if(!isAth(t))return schedCell(t.id,w,cl,d);
   const rows=athRowsFor(t,w),row=rows[d-1];if(!row||!athDays(t,w).includes(+cl))return null;
   const s=athSlotAt(t,w,+cl,row.id);return s&&((s.pids||[]).length||s.txt)?s:null;
 };
