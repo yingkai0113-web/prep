@@ -2057,7 +2057,7 @@ function apiTrialLog(kind) {
 function apiTrialSet(on, mode) {
   TRIAL_BYPASS_ = true; SS_ = null; TRIAL_ = false;                                     // 開關本身一定走正式資料，這樣試用資料壞掉也關得掉
   requireStaff_();
-  mode = mode === 'blank' ? 'blank' : (mode === 'copy' || mode === true ? 'copy' : '');
+  mode = (mode === 'blank' || mode === 'blankT') ? mode : (mode === 'copy' || mode === true ? 'copy' : '');
   var pr = PropertiesService.getScriptProperties(), id = pr.getProperty('TRIAL_ID');
   var lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
@@ -2065,6 +2065,11 @@ function apiTrialSet(on, mode) {
       var real = SpreadsheetApp.getActiveSpreadsheet();
       var cp = real.copy('員林農工材料單系統（試用資料）');
       try { cp.setSpreadsheetTimeZone(TZ); } catch (e) {}
+      if (mode === 'blankT') {                                                          // 空白但保留進度表指定的授課老師：只清老師排的課、進度表格子和備份，課程清單和進度表設定（含授課老師）都留著
+        ['排課', '教學進度內容', '刪除前備份', '刪除紀錄'].forEach(function (n) {
+          var sh = cp.getSheetByName(n); if (sh && sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
+        });
+      }
       if (mode === 'blank') {                                                          // 空白：留下材料單目錄、設定、課程清單、技士和主任和管理者；老師排的課、進度表、備份全部清空
         ['排課', '教學進度表', '教學進度內容', '刪除前備份', '刪除紀錄'].forEach(function (n) {
           var sh = cp.getSheetByName(n); if (sh && sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
@@ -2084,7 +2089,7 @@ function apiTrialSet(on, mode) {
       id = cp.getId(); pr.setProperty('TRIAL_ID', id);
     }
     pr.setProperty('TRIAL_ON', on ? '1' : '0');
-    logTrial_(!on ? '大家都回到正式頁面' : (mode === 'blank' ? '開啟試用頁面（空白）' : (mode === 'copy' ? '開啟試用頁面（複製正式資料）' : '開啟試用頁面')));
+    logTrial_(!on ? '大家都回到正式頁面' : (mode === 'blankT' ? '開啟試用頁面（空白、保留授課老師）' : mode === 'blank' ? '開啟試用頁面（空白）' : (mode === 'copy' ? '開啟試用頁面（複製正式資料）' : '開啟試用頁面')));
     try { CacheService.getScriptCache().put('rtver', String(Date.now()), 21600); } catch (e3) {}
   } finally { lock.releaseLock(); }
   return { ok: true, trial: !!on };
