@@ -1114,7 +1114,7 @@ document.addEventListener('click',async ev=>{
   if(a==='addEntry'){const i=+b.dataset.i,e=S.entries[i],n=newEntry(e.pid,e.dept,e.course);n.cls=e.cls;n.sets=e.sets;if(pd(e.date))n.date=addDays(e.date,7);S.entries.splice(i+1,0,n);return render();}
   if(a==='delEntry'){const e=S.entries[+b.dataset.i];if(!e)return;if(e.sid){S.err=SCHED_MSG;return render();}S.entries.splice(+b.dataset.i,1);return render();}
   if(a==='toggle'){const i=+b.dataset.i;if(S.open.has(i))S.open.delete(i);else{S.open.add(i);}return render();}
-  if(a==='okEntry'){const i=+b.dataset.i,k=eKey(S.entries[i]);if(S.seen.has(k)&&S.seen4.has(k)){S.seen.delete(k);S.seen4.delete(k);}else{S.seen.add(k);S.seen4.add(k);S.open.delete(i);}return render();}
+  if(a==='okEntry'){const i=+b.dataset.i,k=eKey(S.entries[i]);if(S.seen.has(k)&&S.seen4.has(k)){S.seen.delete(k);S.seen4.delete(k);}else{S.seen.add(k);S.seen4.add(k);S.open.delete(i);const r=render();const cs=$$('[data-c]'),at=cs.findIndex(x=>+x.dataset.c===i),nx=cs[at+1];if(nx)window.scrollTo({top:Math.max(0,nx.getBoundingClientRect().top+window.scrollY-80),behavior:'smooth'});return r;}return render();}   // 勾完確認：收起這張，畫面移到下一張（不幫忙展開）
   if(a==='okGroup'){const g=groups(true).find(x=>x.key===b.dataset.g);if(g)g.idx.forEach(i=>{S.seen.add(eKey(S.entries[i]));S.seen4.add(eKey(S.entries[i]));});return render();}
   if(a==='applyAll'){
     const si=+b.dataset.i,src=S.entries[si];
