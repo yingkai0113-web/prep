@@ -48,6 +48,7 @@ h2{font-size:20px;margin:0 0 4px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 10px;overflow:hidden}
 .ch{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;background:transparent;padding:12px;text-align:left}
 .ch b{font-size:16px}
+.card.op .ch{position:sticky;top:0;z-index:6;background:#CDE5D6;border-bottom:3px solid #2E7D50;border-radius:10px 10px 0 0;cursor:pointer;box-shadow:0 3px 6px rgba(0,0,0,.12)}.card.todo.op .ch{background:#FFDDB3;border-bottom-color:#E8820C}.clh{display:inline-block;font-style:normal;font-size:13px;font-weight:700;background:#2E7D50;color:#fff;padding:3px 10px;border-radius:999px;margin-left:6px}.card.todo.op .clh{background:#E8820C}
 .ch small{color:var(--mut);display:block;font-size:13px}
 .cb{padding:0 12px 12px}
 .erow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px;padding:10px 12px;border-top:1px dashed var(--line)}
@@ -565,7 +566,7 @@ function step2(){
 function card3(i){
   const e=S.entries[i],p=P(e.pid),open=S.open.has(i),base=parseYield(p.serving);
   const ok=S.seen.has(eKey(e))&&S.seen4.has(eKey(e)),tl=toolsOf(e),nt1=tl.filter(t=>t.who==='技士').length,sameP=S.entries.filter((x,j)=>j!==i&&x.pid===e.pid).length;
-  return `<div class="card ${ok?'seen':'todo'}" data-c="${i}" data-t="${i}"><button class="ch" data-a="toggle" data-i="${i}"><span><b>${md(e.date)} ${esc(titleOf(e))}</b><small>${esc(e.dept)}・${esc(e.course)}・${esc(e.cls)}${e.group?'（'+esc(e.group)+'）':''}・${fmt(e.sets)} 組${k_(e)!==1?'・份量 ×'+fmt(k_(e)):''}${e.sid?` <span class="tg">${e.draft?'進度表・還沒匯出':(e.pend?'進度表・改了還沒匯出':'進度表・已匯出')}</span>`:(e.draft?' <span class="tg">還沒匯出</span>':(e.pend?' <span class="tg">改了還沒匯出</span>':''))}</small></span><span data-kg>${S.seen.has(eKey(e))?'✓ ':''}${fmt(kgOf(e))} 公斤 ${open?'▴':'▾'}</span></button>
+  return `<div class="card ${ok?'seen':'todo'}${open?' op':''}" data-c="${i}" data-t="${i}"><button class="ch" data-a="toggle" data-i="${i}"><span><b>${md(e.date)} ${esc(titleOf(e))}</b><small>${esc(e.dept)}・${esc(e.course)}・${esc(e.cls)}${e.group?'（'+esc(e.group)+'）':''}・${fmt(e.sets)} 組${k_(e)!==1?'・份量 ×'+fmt(k_(e)):''}${e.sid?` <span class="tg">${e.draft?'進度表・還沒匯出':(e.pend?'進度表・改了還沒匯出':'進度表・已匯出')}</span>`:(e.draft?' <span class="tg">還沒匯出</span>':(e.pend?' <span class="tg">改了還沒匯出</span>':''))}</small></span><span data-kg>${S.seen.has(eKey(e))?'✓ ':''}${fmt(kgOf(e))} 公斤 ${open?'<em class="clh">▲ 點這裡收起</em>':'▾'}</span></button>
     ${open?`<div class="cb"><div style="margin:0 0 8px;padding:7px 10px;background:#DDEBE6;border-left:6px solid var(--pri);border-radius:6px;font-weight:700;font-size:16px;color:var(--pri)">① 材料重量</div><div class="ctl">
       <div class="wide" style="flex-basis:100%"><label>產品名稱（申請單上印這個，只改這一堂課）</label><input class="in" style="width:100%" data-k="etitle" data-i="${i}" maxlength="40" value="${esc(titleOf(e))}" placeholder="${esc(p.title)}">${e.title?`<button class="linkb" style="font-size:13px" data-a="titleReset" data-i="${i}">還原成原本的名稱「${esc(p.title)}」</button>`:''}</div>
       <div><label>組數</label><input class="in" style="width:5em" type="number" min="1" max="200" step="1" data-k="sets" data-i="${i}" value="${e.sets}"></div>
