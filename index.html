@@ -300,7 +300,10 @@ const newEntry=(pid,dept,course)=>{const p=P(pid);return norm({pid,dept,course,d
 const order=()=>S.entries.map((e,i)=>i).sort((a,b)=>{const x=S.entries[a],y=S.entries[b];return (x.date||'~')<(y.date||'~')?-1:(x.date||'~')>(y.date||'~')?1:x.pid<y.pid?-1:1});
 /* 依「課程＋班級」分欄：一位老師同時有很多門課、很多班，才不會混在一起 */
 const eKey=e=>[e.pid,e.date,e.dept,e.course,e.cls,e.group||''].join('|');           // 這堂課看過（確認過）了沒
-function seedSeen(){S.entries.forEach(e=>{if(!e.draft&&!e.pend){S.seen.add(eKey(e));S.seen4.add(eKey(e));}});}   // 已經送出（匯出給技士）的課，重量和器具就算確認過了
+const SEENK=()=>'prep_seen|'+(S.user?S.user.email:'')+(S.trial?'|t':'');
+function seenLoad(){try{const o=JSON.parse(localStorage.getItem(SEENK())||'{}');(o.a||[]).forEach(k=>S.seen.add(k));(o.b||[]).forEach(k=>S.seen4.add(k));}catch(e){}}   // 勾過的「確認」記在這台電腦，重新整理不會不見
+function seenSave(){try{if(S.user&&!S.asT)localStorage.setItem(SEENK(),JSON.stringify({a:[...S.seen],b:[...S.seen4]}));}catch(e){}}
+function seedSeen(){seenLoad();S.entries.forEach(e=>{if(!e.draft&&!e.pend){S.seen.add(eKey(e));S.seen4.add(eKey(e));}});}   // 已經送出（匯出給技士）的課，重量和器具就算確認過了
 /* 兩條路完全分開：「教學進度表」排的課（有 sid），和「額外材料單」（臨時活動，不在進度表裡） */
 const curScope=()=>S.view==='extra'?'extra':'sched';
 const inScope=e=>curScope()==='extra'?!e.sid:!!e.sid;
@@ -374,7 +377,7 @@ function render(){
   if(Math.abs(window.scrollY-sy0)>2)window.scrollTo(0,sy0);   // 重畫後留在原本的位置（排第21週存檔不會跳回第一週）
   if(S.sc&&S.sc.box)applyBox();
   updUndoBtn();
-  schedDraftSync();
+  schedDraftSync();seenSave();
   try{if(S.user&&!S.asT)sessionStorage.setItem('prep_loc',JSON.stringify({em:S.user.email,trial:!!S.trial,view:S.view,step:S.step,sstep:S.sstep,estep:S.estep,tab:S.sc&&S.sc.tab}));}catch(e){}
   $$(KS).forEach((e,i)=>{if(keep[i])e.scrollTop=keep[i];});
   if(locked()&&(S.view==='extra'||(S.view==='sched'&&S.step>=3)))$$('#app .in, #app input[type=radio]').forEach(x=>{x.disabled=true;});
