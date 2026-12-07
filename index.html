@@ -1114,7 +1114,7 @@ document.addEventListener('click',async ev=>{
   if(a==='addEntry'){const i=+b.dataset.i,e=S.entries[i],n=newEntry(e.pid,e.dept,e.course);n.cls=e.cls;n.sets=e.sets;if(pd(e.date))n.date=addDays(e.date,7);S.entries.splice(i+1,0,n);return render();}
   if(a==='delEntry'){const e=S.entries[+b.dataset.i];if(!e)return;if(e.sid){S.err=SCHED_MSG;return render();}S.entries.splice(+b.dataset.i,1);return render();}
   if(a==='toggle'){const i=+b.dataset.i;if(S.open.has(i))S.open.delete(i);else{S.open.add(i);}return render();}
-  if(a==='okEntry'){const i=+b.dataset.i,k=eKey(S.entries[i]);if(S.seen.has(k)&&S.seen4.has(k)){S.seen.delete(k);S.seen4.delete(k);}else{S.seen.add(k);S.seen4.add(k);S.open.delete(i);const r=render();const cs=$$('[data-c]'),at=cs.findIndex(x=>+x.dataset.c===i),nx=cs[at+1];if(nx)window.scrollTo({top:Math.max(0,nx.getBoundingClientRect().top+window.scrollY-80),behavior:'smooth'});return r;}return render();}   // 勾完確認：收起這張，畫面移到下一張（不幫忙展開）
+  if(a==='okEntry'){const i=+b.dataset.i,k=eKey(S.entries[i]);if(S.seen.has(k)&&S.seen4.has(k)){S.seen.delete(k);S.seen4.delete(k);}else{S.seen.add(k);S.seen4.add(k);S.open.delete(i);const r=render();const cs=$$('[data-c]'),at=cs.findIndex(x=>+x.dataset.c===i),nx=cs.slice(at+1).find(x=>+x.dataset.c!==i);if(nx)window.scrollTo({top:Math.max(0,nx.getBoundingClientRect().top+window.scrollY-80)});return r;}return render();}   // 勾完確認：收起這張，畫面移到下一張（不幫忙展開）
   if(a==='okGroup'){const g=groups(true).find(x=>x.key===b.dataset.g);if(g)g.idx.forEach(i=>{S.seen.add(eKey(S.entries[i]));S.seen4.add(eKey(S.entries[i]));});return render();}
   if(a==='applyAll'){
     const si=+b.dataset.i,src=S.entries[si];
@@ -1127,7 +1127,7 @@ document.addEventListener('click',async ev=>{
   if(a==='apxGo'){
     const src=S.entries[S.apx.i];let n=0;
     S.apx.sel.forEach(j=>{const x=S.entries[j];if(!x||j===S.apx.i||x.pid!==src.pid)return;
-      Object.assign(x,{scale:src.scale,yFrom:src.yFrom,yTo:src.yTo,yUnit:src.yUnit,ov:{...src.ov},omit:[...(src.omit||[])],conv:JSON.parse(JSON.stringify(src.conv||{})),extra:(src.extra||[]).map((r,q)=>({...r,id:'x-new'+(q+1)})),tools:Array.isArray(src.tools)?src.tools.map(t=>({...t})):null});
+      Object.assign(x,{title:src.title||'',scale:src.scale,yFrom:src.yFrom,yTo:src.yTo,yUnit:src.yUnit,ov:{...src.ov},omit:[...(src.omit||[])],conv:JSON.parse(JSON.stringify(src.conv||{})),extra:(src.extra||[]).map((r,q)=>({...r,id:'x-new'+(q+1)})),tools:Array.isArray(src.tools)?src.tools.map(t=>({...t})):null});
       S.seen.add(eKey(x));S.seen4.add(eKey(x));n++;});
     S.seen.add(eKey(src));S.seen4.add(eKey(src));S.apx=null;
     S.info=`已把這堂的材料（倍率、改過的材料和名稱、新增和刪掉的材料）和器具，套到你選的 ${n} 堂課。組數、日期、班級不會動。`;return render();}
