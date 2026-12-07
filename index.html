@@ -2267,7 +2267,8 @@ function gridHTML(t,H){
       return `<td class="${cls} empty" colspan="${gN}" ${at}>${pv?`<button class="sw" data-a="scSwap" data-w="${w.n}" data-cl="${esc(c.cls)}" data-d="${day}" title="接上一次有實習的那週，單雙互換">⇄ 接上週互換</button>`:(pm?'貼上':'＋')}</td>`;
     }
     if(cell.kind==='note')return `<td class="${cls} note" colspan="${gN}" ${at}${dr}>${esc(cell.note)}${cp}</td>`;
-    const one=g=>`${esc(cell.label||g.pids.map(pTitle).join('、'))}<small>${esc(uName(g.teacher))}</small>`;
+    const tOv=(g,p)=>{const k=t.id+'|'+w.n+'|'+c.cls+'|'+(g.label||'')+'|'+p,e=S.entries.find(x=>x.sid&&(x.sid===k||x.sid.startsWith(k+'|d'))&&x.title);return e?e.title:pTitle(p);};   // 在「確認重量及器具」改過這堂課的產品名稱，進度表跟著顯示
+    const one=g=>`${esc(cell.label||g.pids.map(p=>tOv(g,p)).join('、'))}<small>${esc(uName(g.teacher))}</small>`;
     if(cell.mode==='joint'||gN===1){const g=cell.groups[0];return `<td class="${cls}${g.teacher===me?' me':''}" colspan="${gN}" ${at}${dr}${shade(c.cls,g.teacher)}>${one(g)}${cp}</td>`;}
     return cell.groups.map((g,gi)=>`<td class="${cls}${g.teacher===me?' me':''}" ${at}${dr}${g.pids.length?shade(c.cls,g.teacher):''}>${g.pids.length?one(g):''}${gi===0?cp:''}</td>`).join('');
   };
