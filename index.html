@@ -369,7 +369,9 @@ function render(){
   const KS='.modal .mb, .modal [style*="overflow:auto"], .modal [style*="overflow-y:auto"]',keep=$$(KS).map(e=>e.scrollTop);
   if(S.sc&&S.sc.undo&&S.sc.undo.length&&!pendCount())S.sc.undo=[];
   document.body.classList.toggle('phone',devEff()==='phone');document.body.classList.toggle('nohelp',!HELP());
+  const sy0=window.scrollY;
   $('#app').innerHTML=h;
+  if(Math.abs(window.scrollY-sy0)>2)window.scrollTo(0,sy0);   // 重畫後留在原本的位置（排第21週存檔不會跳回第一週）
   if(S.sc&&S.sc.box)applyBox();
   updUndoBtn();
   schedDraftSync();
@@ -1401,7 +1403,7 @@ document.addEventListener('click',async ev=>{
     stageCell(t.id,w,cl,day,cell);S.info='已接上週，單雙互換（還沒儲存）。';return render();}
   if(a==='scCellNo'){S.sc.cellEd=null;return render();}
   if(a==='scKind'){const e=S.sc.cellEd,t=schedTable(e.tid);e.kind=b.dataset.k;return render();}
-  if(a==='scNext'){const e=S.sc.cellEd,t=schedTable(e.tid);if(e.step==='mode')e.step='prod';else e.step=e.kind==='note'?'note':((t.groups||[]).length>=2?'mode':'prod');window.scrollTo(0,0);return render();}
+  if(a==='scNext'){const e=S.sc.cellEd,t=schedTable(e.tid);if(e.step==='mode')e.step='prod';else e.step=e.kind==='note'?'note':((t.groups||[]).length>=2?'mode':'prod');return render();}
   if(a==='scBack'){const e=S.sc.cellEd,t=schedTable(e.tid),hg=(t.groups||[]).length>=2;e.step=(e.step==='prod'&&hg&&e.kind==='lesson')?'mode':'kind';return render();}
   if(a==='scMode'){
     const e=S.sc.cellEd,t=schedTable(e.tid),m=b.dataset.m;
