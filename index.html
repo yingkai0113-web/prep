@@ -581,7 +581,7 @@ function card3(i){
 function step3(){
   const gs=groups(true);
   return `<h2>確認材料重量及準備器具</h2><p class="sub">每堂課的重量和器具都在這裡，數量可以直接改。</p><p class="sub help">想改每組做幾個，填「原本 → 改成」，材料會跟著換算。材料不夠按「新增材料」。器具分給技士和小老師準備，可以改數量、換邊、加減。同一班的單、雙數組放在一起。</p>${gs.length>1?gAll('3'):''}`
-  +gs.map((g,n)=>{const seen=g.idx.filter(i=>S.seen.has(eKey(S.entries[i]))&&S.seen4.has(eKey(S.entries[i]))).length;return `<div class="gwrap">${gHead('3',g,n,`${g.idx.length} 堂課・已確認 ${seen}/${g.idx.length}・${fmt(g.idx.reduce((t,i)=>t+kgOf(S.entries[i]),0))} 公斤`,seen===g.idx.length?'done':'todo')}${gIsOpen('3',g,n)?`<div class="gbody">${seen<g.idx.length?`<div style="text-align:right;margin:0 0 6px"><button class="btn sm ghost" data-a="okGroup" data-g="${esc(g.key)}">這個班的全部都沒問題</button></div>`:''}${g.idx.map(card3).join('')}</div>`:''}</div>`;}).join('')
+  +gs.map((g,n)=>{const seen=g.idx.filter(i=>S.seen.has(eKey(S.entries[i]))&&S.seen4.has(eKey(S.entries[i]))).length;return `<div class="gwrap">${gHead('3',g,n,`${g.idx.length} 堂課・已確認 ${seen}/${g.idx.length}・${fmt(g.idx.reduce((t,i)=>t+kgOf(S.entries[i]),0))} 公斤`,seen===g.idx.length?'done':'todo')}${gIsOpen('3',g,n)?`<div class="gbody">${seen<g.idx.length||seen>0?`<div style="text-align:right;margin:0 0 6px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">${seen<g.idx.length?`<button class="btn sm ghost" data-a="okGroup" data-g="${esc(g.key)}">這個班的全部都沒問題</button>`:''}${seen>0?`<button class="btn sm ghost" data-a="okGroupUndo" data-g="${esc(g.key)}">這個班的全部取消確認</button>`:''}</div>`:''}${g.idx.map(card3).join('')}</div>`:''}</div>`;}).join('')
   +bar(`${sc().length} 堂課`,`<button class="btn" data-a="step" data-n="5">下一步：匯出</button>`);
 }
 
@@ -1119,6 +1119,7 @@ document.addEventListener('click',async ev=>{
   if(a==='delEntry'){const e=S.entries[+b.dataset.i];if(!e)return;if(e.sid){S.err=SCHED_MSG;return render();}S.entries.splice(+b.dataset.i,1);return render();}
   if(a==='toggle'){const i=+b.dataset.i;if(S.open.has(i))S.open.delete(i);else{S.open.add(i);}return render();}
   if(a==='okEntry'){const i=+b.dataset.i,k=eKey(S.entries[i]);if(S.seen.has(k)&&S.seen4.has(k)){S.seen.delete(k);S.seen4.delete(k);}else{S.seen.add(k);S.seen4.add(k);S.open.delete(i);const r=render();const cs=$$('[data-c]'),at=cs.findIndex(x=>+x.dataset.c===i),nx=cs.slice(at+1).find(x=>+x.dataset.c!==i);if(nx)window.scrollTo({top:Math.max(0,nx.getBoundingClientRect().top+window.scrollY-80)});return r;}return render();}   // 勾完確認：收起這張，畫面移到下一張（不幫忙展開）
+  if(a==='okGroupUndo'){const g=groups(true).find(x=>x.key===b.dataset.g);if(g)g.idx.forEach(i=>{S.seen.delete(eKey(S.entries[i]));S.seen4.delete(eKey(S.entries[i]));});return render();}
   if(a==='okGroup'){const g=groups(true).find(x=>x.key===b.dataset.g);if(g)g.idx.forEach(i=>{S.seen.add(eKey(S.entries[i]));S.seen4.add(eKey(S.entries[i]));});return render();}
   if(a==='applyAll'){
     const si=+b.dataset.i,src=S.entries[si];
