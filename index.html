@@ -1955,7 +1955,7 @@ document.addEventListener('input',ev=>{
     const v=parseFloat(t.value);e[k]=v>0?v:null;
     if(k==='yTo'&&!e.yFrom){const b=parseYield(P(e.pid).serving);if(b){e.yFrom=b.n;e.yUnit=b.unit;const f=$('[data-k="yFrom"]',t.closest('[data-c]'));f.value=b.n;}}
     if(e.yFrom>0&&e.yTo>0){setRatio(i);refreshCard(i);}
-    else if(!e.yFrom&&!e.yTo){e.scale=1;setRatio(i);refreshCard(i);}
+    else if(!e.yTo&&(k==='yTo'||!e.yFrom)){e.scale=1;e.yFrom=e.yTo=null;e.yUnit='';const cd=t.closest('[data-c]'),f1=$('[data-k="yFrom"]',cd),f2=$('[data-k="yTo"]',cd);if(f1)f1.value='';if(f2&&k==='yFrom')f2.value='';setRatio(i);refreshCard(i);}   // 把「改成」清掉＝回到原本份量，倍率回到 1
   }else if(k==='scale'){const v=parseFloat(t.value);if(v>=0.05&&v<=20){e.scale=v;e.yFrom=e.yTo=null;e.yUnit='';const c=t.closest('[data-c]');$('[data-k="yFrom"]',c).value='';$('[data-k="yTo"]',c).value='';refreshCard(i);}}
 });
 const k0=t=>t.dataset.k;
