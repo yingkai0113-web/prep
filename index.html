@@ -569,7 +569,7 @@ function card3(i){
   return `<div class="card ${ok?'seen':'todo'}${open?' op':''}" data-c="${i}" data-t="${i}"><button class="ch" data-a="toggle" data-i="${i}"><span><b>${md(e.date)} ${esc(titleOf(e))}</b><small>${esc(e.dept)}・${esc(e.course)}・${esc(e.cls)}${e.group?'（'+esc(e.group)+'）':''}・${fmt(e.sets)} 組${k_(e)!==1?'・份量 ×'+fmt(k_(e)):''}${e.sid?` <span class="tg">${e.draft?'進度表・還沒匯出':(e.pend?'進度表・改了還沒匯出':'進度表・已匯出')}</span>`:(e.draft?' <span class="tg">還沒匯出</span>':(e.pend?' <span class="tg">改了還沒匯出</span>':''))}</small></span><span data-kg>${S.seen.has(eKey(e))?'✓ ':''}${fmt(kgOf(e))} 公斤 ${open?'<em class="clh">▲ 點這裡收起</em>':'▾'}</span></button>
     ${open?`<div class="cb"><div style="margin:0 0 8px;padding:7px 10px;background:#DDEBE6;border-left:6px solid var(--pri);border-radius:6px;font-weight:700;font-size:16px;color:var(--pri)">① 材料重量</div><div class="ctl">
       <div class="wide" style="flex-basis:100%"><label>產品名稱（申請單上印這個，只改這一堂課）</label><input class="in" style="width:100%" data-k="etitle" data-i="${i}" maxlength="40" value="${esc(titleOf(e))}" placeholder="${esc(p.title)}">${e.title?`<button class="linkb" style="font-size:13px" data-a="titleReset" data-i="${i}">還原成原本的名稱「${esc(p.title)}」</button>`:''}</div>
-      <div><label>組數</label><input class="in" style="width:5em" type="number" min="1" max="200" step="1" data-k="sets" data-i="${i}" value="${e.sets}"></div>
+      <div><label>組數</label><input class="in ${e.sets!==p.dsets?'chg':''}" style="width:5em" type="number" min="1" max="200" step="1" data-k="sets" data-i="${i}" value="${e.sets}"></div>
       <div class="wide"><label>每組份量：原本 → 改成</label><div class="yr"><input class="in" type="number" step="any" min="0" data-k="yFrom" data-i="${i}" placeholder="${base?base.n:''}" value="${e.yFrom||''}"><span>→</span><input class="in" type="number" step="any" min="0" data-k="yTo" data-i="${i}" value="${e.yTo||''}"><span class="mut" data-yu>${esc(e.yUnit||(base?base.unit:''))}</span></div></div>
       <div><label>材料倍率 ×</label><input class="in" style="width:5.5em" type="number" step="any" min="0.05" max="20" data-k="scale" data-i="${i}" value="${k_(e)}"></div></div>
       <div data-rows>${rowsHTML(e)}</div>
@@ -1955,7 +1955,7 @@ document.addEventListener('input',ev=>{
   }else if(k==='etitle'){
     const orig=P(e.pid).title,v=t.value.slice(0,40);e.title=(v.trim()===orig||!v.trim())?'':v;
     const c=t.closest('[data-c]');if(c){$('.ch b',c).textContent=`${md(e.date)} ${titleOf(e)}`;}
-  }else if(k==='sets'){const v=parseFloat(t.value);if(v>0&&v<=200){e.sets=v;refreshCard(i);}}
+  }else if(k==='sets'){const v=parseFloat(t.value);if(v>0&&v<=200){e.sets=v;t.classList.toggle('chg',v!==P(e.pid).dsets);refreshCard(i);}}
   else if(k==='yFrom'||k==='yTo'){
     const v=parseFloat(t.value);e[k]=v>0?v:null;
     if(k==='yTo'&&!e.yFrom){const b=parseYield(P(e.pid).serving);if(b){e.yFrom=b.n;e.yUnit=b.unit;const f=$('[data-k="yFrom"]',t.closest('[data-c]'));f.value=b.n;}}
