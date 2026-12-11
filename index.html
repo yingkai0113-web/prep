@@ -179,7 +179,7 @@ h3.hh{font-size:15px;margin:14px 0 6px;color:var(--mut);font-weight:500}
 .load{text-align:center;color:var(--mut);padding:60px 0}
 .athtb td.athc .cp{position:absolute;top:1px;right:1px;border:0;background:rgba(255,255,255,.75);color:var(--pri);font-size:13px;line-height:1;padding:2px 4px;border-radius:5px;cursor:pointer}.athtb td.athc.pm{outline:1px dashed var(--pri);outline-offset:-2px;cursor:copy}.athtb{width:100%;border-collapse:collapse;table-layout:fixed;min-width:760px}.athtb th,.athtb td{border:1px solid #444;text-align:center;vertical-align:middle;padding:4px;font-weight:700}.athh th{background:#DAEEF3;border-top:3px solid #444}.athtime{width:96px}.athtime .in{padding:3px 4px;font-size:13px;text-align:center}.athrc{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:2px}.athrc .linkb{font-size:11px}.athc{cursor:pointer;height:44px}.athc.pd{box-shadow:inset 0 0 0 2px #E8A200}.athc:hover{outline:2px solid var(--pri);outline-offset:-2px}.athplus{color:#B8C7C1;font-weight:400}.athq{font-weight:700}
 .modal{position:fixed;inset:0;background:rgba(20,48,43,.5);display:grid;place-items:center;padding:12px;z-index:50}
-.modal .mb{background:#fff;border-radius:14px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:14px}
+.modal .mb.card.todo{background:#FFF1E0;border:1px solid #F0A04B}.modal .mb{background:#fff;border-radius:14px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:14px}
 @media(min-width:700px){.tiles{grid-template-columns:repeat(3,1fr)}.ctl{grid-template-columns:auto 1fr auto;align-items:end}.ctl .wide{grid-column:auto}.er{grid-template-columns:2fr 6em 5em auto 3fr 2.4em}.er .nm,.er .nt{grid-column:auto}}
 .steps button:disabled,.tabs>button[data-a="view"]:disabled{opacity:.45;cursor:not-allowed}
 </style>
@@ -635,21 +635,25 @@ function editorHTML(){
   const edTot=r=>r.mode==='per'?(Number(r.per)||0)*dN:r.mode==='fixed'?(Number(r.total)||0):null;
   const rows=d.rows.map((r,i)=>{const tt=edTot(r),u=r.unit||'g';
     return `<div class="tr ed" data-ri="${i}"><span class="nm"><input class="in nmin" list="stdlist" data-ed="raw" data-ri="${i}" value="${esc(r.raw)}" placeholder="材料名稱" maxlength="30" aria-label="材料名稱">
-    <small><select class="in" data-ed="mode" data-ri="${i}" aria-label="類型" style="font-size:12px;padding:2px 4px">${MODES.map(([m,n])=>`<option value="${m}" ${m===r.mode?'selected':''}>${n}${m==='fixed'?'（不跟組數變）':m==='text'?'（不加總）':''}</option>`).join('')}</select> <input class="in" data-ed="note" data-ri="${i}" value="${esc(r.note)}" placeholder="備註（選填）" maxlength="40" aria-label="備註" style="font-size:12px;padding:2px 6px;width:9em"></small></span>
+    <small><select class="in" data-ed="mode" data-ri="${i}" aria-label="類型" style="font-size:12px;padding:2px 4px;width:auto;max-width:11em">${MODES.map(([m,n])=>`<option value="${m}" ${m===r.mode?'selected':''}>${n}${m==='fixed'?'（不跟組數變）':m==='text'?'（不加總）':''}</option>`).join('')}</select> <input class="in" data-ed="note" data-ri="${i}" value="${esc(r.note)}" placeholder="備註（選填）" maxlength="40" aria-label="備註" style="font-size:12px;padding:2px 6px;width:9em;display:inline-block"></small></span>
     <span class="rv">${r.mode==='text'?`<input class="in" data-ed="text" data-ri="${i}" value="${esc(r.text)}" placeholder="適量" maxlength="20" aria-label="內容" style="width:100%">`
       :`<input class="in" type="number" inputmode="decimal" step="any" min="0" data-ed="${r.mode==='fixed'?'total':'per'}" data-ri="${i}" value="${esc(r.mode==='fixed'?r.total:r.per)}" aria-label="數量" style="width:4.6em"><select class="in" data-ed="unit" data-ri="${i}" aria-label="單位" style="width:3.8em;padding:5px 2px">${UNITS.map(x=>`<option ${x===u?'selected':''}>${x}</option>`).join('')}</select>`}</span>
     <span class="tot${tt===null?' mut':''}" data-etot>${tt===null?'—':fmt(tt)+esc(u)}</span>
     <button class="x" data-a="edDelRow" data-ri="${i}" aria-label="刪掉這項材料" ${d.rows.length<2?'disabled style="visibility:hidden"':''}>×</button></div>`;}).join('');
   const gsum=d.rows.filter(r=>r.mode!=='text'&&(r.unit||'g')==='g').reduce((x,r)=>x+(edTot(r)||0),0);
-  const tools=d.showTools?`<div style="margin-top:8px">${d.tools.map((t,i)=>`<div class="er" style="grid-template-columns:7em 1fr 6em 2.4em"><select class="in" data-ed="who" data-ti="${i}"><option ${t.who==='技士'?'selected':''}>技士</option><option ${t.who==='實習股長'?'selected':''}>實習股長</option></select><input class="in" data-ed="name" data-ti="${i}" value="${esc(t.name)}" placeholder="器具名稱" maxlength="30"><input class="in" data-ed="qty" data-ti="${i}" value="${esc(t.qty)}" placeholder="例如 4支" maxlength="20"><button class="x" data-a="edDelTool" data-ti="${i}" aria-label="刪掉這項器具">×</button></div>`).join('')}<button class="btn sm ghost" data-a="edAddTool" style="margin-top:8px">＋ 加一項器具</button></div>`:'';
+  const nT1=d.tools.filter(t=>t.who==='技士').length,nT2=d.tools.length-nT1;
+  const tools=`<div style="height:0;border-top:3px dashed #8FB3A5;margin:22px 0 14px"></div><div style="margin:0 0 6px;padding:7px 10px;background:#DDEBE6;border-left:6px solid var(--pri);border-radius:6px;font-weight:700;font-size:16px;color:var(--pri)">② 準備器具（技士 ${nT1} 項、小老師 ${nT2} 項）</div>`+WHO.map(([w,l])=>{
+    const list=d.tools.map((t,ti)=>[t,ti]).filter(([t])=>t.who===w),other=w==='技士'?'小老師':'技士';
+    return `<h3 class="hh" style="margin:14px 0 6px;padding:5px 10px;font-size:15px;font-weight:700;color:${w==='技士'?'#1F5A8A':'#9A5B00'};background:${w==='技士'?'#E3EFFA':'#FFF0D6'};border-left:5px solid ${w==='技士'?'#3A86C8':'#E8A200'};border-radius:5px">${w==='技士'?'🔧 ':'🧑‍🎓 '}${l}（${list.length}）</h3>${list.map(([t,ti])=>`<div class="tr2"><input class="in" list="toollist" data-ed="name" data-ti="${ti}" value="${esc(t.name)}" placeholder="器具名稱" maxlength="30" aria-label="器具名稱"><input class="in" data-ed="qty" data-ti="${ti}" value="${esc(t.qty)}" placeholder="例如 4支" maxlength="20" aria-label="數量"><button class="mv" data-a="edMoveTool" data-ti="${ti}" title="改給${other}準備" aria-label="改給${other}準備">⇄</button><button class="x" data-a="edDelTool" data-ti="${ti}" title="不需要這項" aria-label="刪掉這項器具">×</button></div>`).join('')||'<p class="mut" style="margin:0 0 6px">沒有。</p>'}
+    <button class="btn sm ghost" data-a="edAddTool" data-w="${w}">＋ 加器具</button>`;}).join('');
   const title=tpl?'修改預設材料單':(d.pid?'修改材料單':(d.forCell?'自己建一張新的材料單':(d.shared?'新增產品（所有老師都選得到）':'自創材料單')));
   const left=[];
   if(tpl){
     if(p&&p.modified)left.push(d.confirmRevert?'<button class="btn danger" data-a="edRevert">確定還原</button>':'<button class="btn ghost" data-a="edRevert">還原成原本</button>');
     left.push(`<button class="btn ghost" data-a="edHide">${p&&p.hidden?'恢復顯示':'隱藏這張'}</button>`);
   }else if(d.pid)left.push(d.confirmDel?'<button class="btn danger" data-a="edDelete">確定刪除</button>':'<button class="btn ghost" data-a="edDelete">刪除這張</button>');
-  return `<div class="modal"><div class="mb">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h2 style="margin:0">${title}</h2><button class="btn sm ghost" data-a="edClose">取消</button></div>
+  return `<div class="modal"><div class="mb card todo op" style="padding:0;overflow:auto;max-height:92vh">
+  <div class="ch" style="cursor:default"><span><b>${title}</b></span><button class="btn sm ghost" data-a="edClose">取消</button></div><div class="cb" style="padding-top:12px">
   ${tpl?`<p class="mut help" style="margin:0 0 8px">改的是所有老師看到的預設材料單，之後排的課會用新的量。原本的資料不會被刪，隨時可以還原。${p&&p.modified?'<span class="tg">已修改過</span>':''}${p&&p.hidden?'<span class="tg gr">已隱藏</span>':''}</p>`:''}
   ${d.forCell?`<p class="mut help" style="margin:0 0 8px">預設材料單裡沒有的，自己做一張。做好會自動加進這一格，放在你的「我自創的」分頁，之後也可以重複用；排給哪位老師都可以。</p>`:''}
   ${d.err?`<div class="err">${esc(d.err)}</div>`:''}
@@ -663,9 +667,9 @@ function editorHTML(){
   <div class="sum"><span>合計（公克類）</span><span data-esum>${fmt(gsum/1000)} 公斤</span></div>
   <div style="margin-top:8px"><button class="btn sm ghost" data-a="edAddRow">＋ 新增材料</button></div>
   <p class="mut help" style="margin:8px 0 0">「每組數量」會乘組數；「固定總量」不跟組數變（例如油炸用 1 罐）；「文字」不加總（例如適量）。材料名稱盡量從提示裡選，技士的每週總量才會跟其他老師的加在一起。</p>
-  <div style="margin-top:12px"><button class="btn sm ghost" data-a="edTools">${d.showTools?'收起器具':'＋ 應備器具'}</button></div>${tools}
+  ${tools}
   <div class="edact"><span style="display:flex;gap:8px;flex-wrap:wrap">${left.join('')}</span><button class="btn" data-a="edSave" ${S.busy?'disabled':''}>${S.busy?'儲存中…':'儲存'}</button></div>
-  </div></div>`;
+  </div></div></div>`;
 }
 const FUZZY_NAMES=['奶油','鮮奶油','轉化糖漿','紅豆餡','蔥'];                 // 不精確的材料名稱（要寫成無鹽奶油、植物性鮮奶油…），不放進自創材料單的名稱建議，避免統計時分成兩個
 const refreshStd=()=>{S.stdNames=[...new Set(Object.values(S.cat.items).flat().map(x=>x.std))].filter(n=>!FUZZY_NAMES.includes(n)).sort();};
@@ -1607,7 +1611,8 @@ document.addEventListener('click',async ev=>{
   if(a==='edAddRow'){S.ed.rows.push(blankRow());render();const l=$$('.er .nm');if(l.length)l[l.length-1].focus();return;}
   if(a==='edDelRow'){S.ed.rows.splice(+b.dataset.ri,1);return render();}
   if(a==='edTools'){S.ed.showTools=!S.ed.showTools;if(S.ed.showTools&&!S.ed.tools.length)S.ed.tools.push({who:'技士',name:'',qty:''});return render();}
-  if(a==='edAddTool'){S.ed.tools.push({who:'技士',name:'',qty:''});return render();}
+  if(a==='edAddTool'){S.ed.tools.push({who:b.dataset.w||'技士',name:'',qty:''});return render();}
+  if(a==='edMoveTool'){const t=S.ed.tools[+b.dataset.ti];if(t)t.who=t.who==='技士'?'實習股長':'技士';return render();}
   if(a==='edDelTool'){S.ed.tools.splice(+b.dataset.ti,1);return render();}
   if(a==='edSave'){
     const d=S.ed;d.err='';
