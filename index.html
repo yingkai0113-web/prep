@@ -180,6 +180,7 @@ h3.hh{font-size:15px;margin:14px 0 6px;color:var(--mut);font-weight:500}
 .modal{position:fixed;inset:0;background:rgba(20,48,43,.5);display:grid;place-items:center;padding:12px;z-index:50}
 .modal .mb{background:#fff;border-radius:14px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:14px}
 @media(min-width:700px){.tiles{grid-template-columns:repeat(3,1fr)}.ctl{grid-template-columns:auto 1fr auto;align-items:end}.ctl .wide{grid-column:auto}.er{grid-template-columns:2fr 6em 5em auto 3fr 2.4em}.er .nm,.er .nt{grid-column:auto}}
+.steps button:disabled,.tabs>button[data-a="view"]:disabled{opacity:.45;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -340,7 +341,7 @@ function render(){
   if(S.trial)h+=`<div style="background:#E8590C;color:#fff;padding:8px 12px;border-radius:8px;margin:8px 0;font-weight:700;text-align:center">⚠ 目前是「試用頁面」：這裡的資料是測試用的，怎麼改、刪都不會影響正式資料。${realStaff()?'<button class="btn sm" style="margin-left:8px;background:#fff;color:#E8590C" data-a="trialMine">只有我回到正式頁面</button><button class="btn sm" style="margin-left:6px;background:#fff;color:#E8590C" data-a="trialOff">大家都回到正式頁面</button>':''}</div>`;
   else if(S.trialOn&&REALP())h+=`<div style="background:#1971C2;color:#fff;padding:8px 12px;border-radius:8px;margin:8px 0;font-weight:700;text-align:center">目前只有你在看「正式頁面」，其他人還在試用頁面。<button class="btn sm" style="margin-left:8px;background:#fff;color:#1971C2" data-a="trialBack">回到試用頁面</button></div>`;
   const views=S.asT?[['sched','教學進度表'],S.extraOpen&&['extra','額外材料單']].filter(Boolean):[['sched','教學進度表'],canPlan()&&['extra','額外材料單'],canTech()&&['status','教學進度表管理'],canTech()&&['tech','每週材料總量'],canTech()&&['arch','查詢舊資料'],isAdmin()&&['admin','後台']].filter(Boolean);
-  if(views.length>1)h+=`<div class="tabs">${views.map(([v,n])=>`<button data-a="view" data-v="${v}" class="${S.view===v?'on':''}">${n}</button>`).join('')}</div>`;
+  if(views.length>1)h+=`<div class="tabs">${views.map(([v,n])=>`<button data-a="view" data-v="${v}" ${S.busy?'disabled':''} class="${S.view===v?'on':''}">${n}</button>`).join('')}</div>`;
   if(S.asT)h+=`<div class="ok-msg" style="background:#FFF4CF;color:#5A4500;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><span>老師模式（預覽）：${actAs()?`你正在代 <b>${esc(uName(S.asT))}</b> 操作（技士）：可以編輯、確認、匯出，都算在這位老師名下。`:`你正在看 <b>${esc(uName(S.asT))}</b> 的教學進度表。只能看，不能修改。`}</span><button class="btn sm ghost" data-a="asTpick">換一位老師</button></div>`;
   if(S.pickT){const l=S.pickList;h+=`<div class="card" style="margin:10px 0"><div class="cb"><b>老師模式：要${S.user.role==='技士'?'代哪一位老師操作':'看哪一位老師的畫面'}？</b>${l?`<select class="in" id="asTsel" style="width:100%;margin:8px 0">${l.filter(x=>x.role==='老師').concat(l.filter(x=>x.role!=='老師')).map(x=>`<option value="${esc(x.email)}"${x.email===S.asT?' selected':''}>${esc(x.name)}（${esc(x.role)}）</option>`).join('')}</select><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost" data-a="asTcancel">取消</button><button class="btn" data-a="asTgo">進入老師模式</button></div>`:'<p class="mut">載入名單中…</p>'}</div></div>`;}
   if(S.err)h+=`<div class="err">${esc(S.err)}</div>`;
@@ -392,7 +393,7 @@ function extraHTML(){
   if(S.step<1||S.step>5)S.step=1;
   if(S.step===4)S.step=3;
   const st=[[1,'選產品'],[2,'課程名稱、日期'],[3,'確認重量及器具'],[5,'匯出']];
-  let h=`<div class="steps">${st.map(([n,l])=>`<button data-a="step" data-n="${n}" class="${S.step===n?'on':S.step>n?'ok':''}">${n} ${l}</button>`).join('')}</div>`;
+  let h=`<div class="steps">${st.map(([n,l])=>`<button data-a="step" data-n="${n}" ${S.busy?'disabled':''} class="${S.step===n?'on':S.step>n?'ok':''}">${n} ${l}</button>`).join('')}</div>`;
   if(S.step<=2)h+=`<p class="sub" style="margin:0 0 8px">臨時活動用的材料單（不在教學進度表裡）。跟教學進度表分開送、分開匯出。</p>`;
   h+=sentPill();
   if(S.step>=3&&!sc().length)return h+`<div class="card"><div class="cb" style="padding-top:12px"><b>還沒有額外材料單</b><p class="mut" style="margin:6px 0 0">先「選產品」，再填課程名稱和日期。</p><button class="btn" style="margin-top:8px" data-a="step" data-n="1">去選產品</button></div></div>`;
@@ -413,10 +414,10 @@ function flowHTML(){
   const st=[[0,'進度表'],[3,'確認重量及器具'],[5,'匯出']];
   const nn=sc().length,wDone=nn>0&&sc().every(e=>S.seen.has(eKey(e))),tDone=nn>0&&sc().every(e=>S.seen4.has(eKey(e)));
   const unsent=sc().filter(e=>e.draft||e.pend).length,miss=schedMissing(),stat=n=>n===0?((pendCount()||miss>0)?'todo':(miss===0&&nn>0?'done':'')):n===3?(nn?((wDone&&tDone)?'done':'todo'):''):(nn&&unsent>0?'todo':(nn&&wDone&&tDone?'done':''));   // 橘色＝還沒做完，綠色＝做完了
-  let h=`<div class="steps">${st.map(([n,l],i)=>{const k=stat(n);return `<button data-a="step" data-n="${n}" class="${S.step===n?'on':(n>0&&S.step>n)||(n===0&&S.step>0)?'ok':''} ${k?'st-'+k:''}">${i+1} ${l}${k==='done'?' ✓':''}${n===0&&miss>0?`（還有 ${miss} 格空白）`:''}${n===5&&unsent>0?`（${unsent} 堂還沒匯出）`:''}</button>`;}).join('')}</div>`;
+  let h=`<div class="steps">${st.map(([n,l],i)=>{const k=stat(n);return `<button data-a="step" data-n="${n}" ${S.busy?'disabled':''} class="${S.step===n?'on':(n>0&&S.step>n)||(n===0&&S.step>0)?'ok':''} ${k?'st-'+k:''}">${i+1} ${l}${k==='done'?' ✓':''}${n===0&&miss>0?`（還有 ${miss} 格空白）`:''}${n===5&&unsent>0?`（${unsent} 堂還沒匯出）`:''}</button>`;}).join('')}</div>`;
   if(S.step===0){
     const n=sc().length,dr=sc().filter(e=>e.draft).length;
-    return h+schedHTML()+((n||pendCount())?bar(pendCount()?`有 ${pendCount()} 格還沒儲存`:dr?`進度表排給你 ${dr} 堂，等你確認`:`${n} 堂課`,`<button class="btn" data-a="step" data-n="3">${pendCount()?'儲存並下一步：確認重量':'下一步：確認重量'}</button>`):'');
+    return h+schedHTML()+((n||pendCount())?bar(pendCount()?`有 ${pendCount()} 格還沒儲存`:dr?`進度表排給你 ${dr} 堂，等你確認`:`${n} 堂課`,`<button class="btn" data-a="step" data-n="3" ${S.busy?'disabled':''}>${S.busy||(pendCount()?'儲存並下一步：確認重量':'下一步：確認重量')}</button>`):'');
   }
   h+=sentPill();
   if(!sc().length)return h+`<div class="card"><div class="cb" style="padding-top:12px"><b>還沒有要確認的材料單</b><p class="mut help" style="margin:6px 0 0">先到「教學進度表」把課排好，材料單就會出現在這裡。不在進度表裡的課，到「額外材料單」新增。</p><button class="btn" style="margin-top:8px" data-a="step" data-n="0">回教學進度表</button></div></div>`;
@@ -1074,7 +1075,9 @@ document.addEventListener('click',ev=>{
   setTimeout(()=>{if(b.isConnected&&b.dataset.sv){b.textContent=b.dataset.sv;b.disabled=false;delete b.dataset.sv;}},8000);
 },true);
 document.addEventListener('click',async ev=>{
-  const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;S.err='';S.info='';
+  const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(S.busy&&['step','view','asT','signout'].includes(a))return;   // 儲存／處理中不准跳到別的步驟或分頁，避免還沒存好就離開
+  S.err='';S.info='';
   if(a==='signout')return signOut();
   if(a.startsWith('ath')){return athAct(a,b);}
   if(a==='asT'){if(S.asT){S.asT='';S.pickT=false;S.view='sched';S.step=0;S.sstep=0;S.info='';S.sc.data=null;S.sc.tab='';await Promise.all([loadEntriesOf(''),loadSched()]);return render();}S.pickT=true;S.view='admin';return pickLoad();}
