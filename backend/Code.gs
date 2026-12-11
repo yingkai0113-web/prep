@@ -534,7 +534,7 @@ function apiBootstrap(asEmail) {
   var all = readPlans_(), mine = all.filter(function (e) { return e.teacher === me.email && e.term === term; });
   var admin = isStaff_(me), hist = {};
   all.forEach(function (e) { if (e.teacher === me.email && e.term !== term && !e.draft && L_customized(e)) hist[e.pid] = (hist[e.pid] || 0) + 1; });
-  return { user: me, term: term, catalog: L_catalogForClient(cat, me.email, mine.map(function (e) { return e.pid; }), admin), entries: workingCopies_(mine), hist: hist,
+  return { user: me, term: term, catalog: L_catalogForClient(cat, me.email, mine.map(function (e) { return e.pid; }), admin), entries: workingCopies_(mine), hist: hist, learned: LEARNED_,
            adminUrl: '', open: submissionOpen_(), openMe: !teacherLocked_(me), openList: openTeachers_(), openNote: setting_('開放老師送單更新', ''), extraOpen: extraOpen_(), extraNote: setting_('開放額外材料單更新', ''), trial: (ss_(), TRIAL_), trialOn: trialOn_() };
 }
 

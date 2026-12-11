@@ -2153,12 +2153,12 @@ async function loadSched(){
 /* 進度表改了，自己的排課（待確認的課）也會跟著變：沒有未儲存的修改就直接更新 */
 /* 載入某個人的材料單（老師模式＝那位老師的；不給＝自己的），不管有沒有未儲存的修改 */
 async function loadEntriesOf(em){
-  try{const d=await run('apiBootstrap',em||'');S.cat=d.catalog;S.cat.pmap={};S.cat.products.forEach(p=>S.cat.pmap[p.pid]=p);refreshStd();S.entries=d.entries.map(norm);S.hist=d.hist||{};S.sel=new Set(S.entries.map(e=>K(e.dept,e.course,e.pid)));S.savedSig=sigOf(S.entries);S.step=0;}catch(e){S.err=e.message;}
+  try{const d=await run('apiBootstrap',em||'');S.cat=d.catalog;S.cat.pmap={};S.cat.products.forEach(p=>S.cat.pmap[p.pid]=p);refreshStd();S.entries=d.entries.map(norm);S.hist=d.hist||{};S.learned=d.learned||[];S.sel=new Set(S.entries.map(e=>K(e.dept,e.course,e.pid)));S.savedSig=sigOf(S.entries);S.step=0;}catch(e){S.err=e.message;}
 }
 async function refreshEntries(){
   if(S.asT){await loadEntriesOf(S.asT);return;}
   if(dirty()){S.info='進度表已更新。你目前的修改還沒送出，送出後重新整理網頁，就會看到進度表排給你的新課。';return;}
-  try{const d=await run('apiBootstrap');S.entries=d.entries.map(norm);S.hist=d.hist||{};S.sel=new Set(S.entries.map(e=>K(e.dept,e.course,e.pid)));S.savedSig=sigOf(S.entries);}catch(e){}
+  try{const d=await run('apiBootstrap');S.entries=d.entries.map(norm);S.hist=d.hist||{};S.learned=d.learned||[];S.sel=new Set(S.entries.map(e=>K(e.dept,e.course,e.pid)));S.savedSig=sigOf(S.entries);}catch(e){}
 }
 /* 複製格子：把排好的一格（例如甲班）貼到別的格子（乙班同一週、或別的週） */
 const cellCopy=c=>c.kind==='note'?{kind:'note',note:c.note}:{kind:'lesson',mode:c.mode,label:c.label||'',groups:c.groups.map(g=>({teacher:g.teacher,pids:g.pids.slice()}))};
@@ -2365,9 +2365,26 @@ function usedPids(e,g){
     cell.groups.forEach((gg,i)=>{if(cell.mode==='split'&&e.mode==='split'&&i!==g)return;gg.pids.forEach(pid=>out.add(pid));});});
   return out;
 }
+/* 這一屆學生以前學過的：同一屆年級逐年升（115-1 加三甲＝114-1 加二甲＝113-1 加一甲），標在選產品的按鈕上 */
+function clGrade(cl){const i='一二三'.indexOf((String(cl||'').match(/[一二三]/)||[''])[0]);return i<0?0:i+1;}
+function learnedTags(pid,cl){
+  const L=S.learned||[],g=clGrade(cl),cur=/(\d+)-(\d)/.exec(S.term||'');
+  if(!L.length||!g||!cur)return '';
+  const Y=+cur[1],M=+cur[2],lt=(String(cl).match(/[甲乙]/)||[''])[0],seen=new Set(),out=[];
+  L.forEach(r=>{
+    if(r[4].indexOf(pid)<0)return;
+    const t=/(\d+)-(\d)/.exec(r[0]),gr=clGrade(r[2]);if(!t||!gr)return;
+    const y=+t[1],sem=+t[2];
+    if(gr+(Y-y)!==g||(String(r[2]).match(/[甲乙]/)||[''])[0]!==lt)return;
+    if(y>Y||(y===Y&&sem>=M))return;
+    const k=gr+'|'+sem;if(seen.has(k))return;seen.add(k);out.push([gr,sem]);
+  });
+  out.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  return out.map(([gr,sem])=>` <b style="background:#FFEDD5;color:#C2410C;border-radius:999px;padding:1px 7px;font-size:12px;white-space:nowrap">${'一二三'[gr-1]}年級${sem===1?'上':'下'}已學過</b>`).join('');
+}
 function resHTML(g){
   const e=S.sc.cellEd,gr=e.groups[g],q=(gr.q||'').trim().toLowerCase(),chosen=new Set(gr.pids);
-  const used=usedPids(e,g),btn=p=>{const u=used.has(p.pid);return `<button data-a="scAddP" data-g="${g}" data-p="${esc(p.pid)}"${u?' style="background:#FFF3B0"':''}>＋ ${esc(p.title)} <small>${esc(p.serving||'')}</small>${u?' <b style="color:#8A5A00">(已選)</b>':''}</button>`;};
+  const used=usedPids(e,g),btn=p=>{const u=used.has(p.pid);return `<button data-a="scAddP" data-g="${g}" data-p="${esc(p.pid)}"${u?' style="background:#FFF3B0"':''}>＋ ${esc(p.title)} <small>${esc(p.serving||'')}</small>${u?' <b style="color:#8A5A00">(已選)</b>':''}${learnedTags(p.pid,e.cl)}</button>`;};
   const newBtn=`<button class="btn sm ghost" style="margin-top:6px" data-a="scNewProd" data-g="${g}">找不到？自己建一張新的材料單${q?`「${esc(gr.q.trim())}」`:''}</button>`;
   if(q){
     const list=usableProducts().filter(p=>!chosen.has(p.pid)&&p.title.toLowerCase().includes(q)).slice(0,20);
@@ -2671,7 +2688,7 @@ function applyBoot(d,first){
   refreshStd();S.adminUrl=d.adminUrl||'';S.accepting=(d.openMe===undefined?d.open:d.openMe)!==false;S.openG=d.open!==false;S.openList=d.openList||[];S.openNote=d.openNote||'';
   S.extraOpen=d.extraOpen===true;S.extraNote=d.extraNote||'';
   if(!first&&dirty())return;                       // 已經動手改了就不要蓋掉
-  S.entries=d.entries.map(norm);S.hist=d.hist||{};S.sel=new Set(S.entries.map(e=>K(e.dept,e.course,e.pid)));S.savedSig=sigOf(S.entries);S.sentAt=S.entries.map(e=>e.updated).filter(Boolean).sort().pop()||'';seedSeen();ENT_U=[];ENT_R=[];ENT_LAST=entSnap();
+  S.entries=d.entries.map(norm);S.hist=d.hist||{};S.learned=d.learned||[];S.sel=new Set(S.entries.map(e=>K(e.dept,e.course,e.pid)));S.savedSig=sigOf(S.entries);S.sentAt=S.entries.map(e=>e.updated).filter(Boolean).sort().pop()||'';seedSeen();ENT_U=[];ENT_R=[];ENT_LAST=entSnap();
   if(!first)return;
   S.dept=(S.entries[0]&&S.entries[0].dept)||'日間部';S.course=(S.entries[0]&&S.entries[0].course)||(S.courses[S.dept]||[])[0]||'';
   const t0=today(),w0=weekStart(t0);S.rgFrom=w0;S.rgTo=addDays(w0,6);
